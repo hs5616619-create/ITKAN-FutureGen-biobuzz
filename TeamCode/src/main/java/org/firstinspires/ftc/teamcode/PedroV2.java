@@ -54,7 +54,7 @@ public class PedroV2 extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose sTART = poseFactory.of(60, 9, 90);
+    private final Pose sTART = poseFactory.of(60, 9, -90);
     private final Pose path1 = poseFactory.of(59.7203, 13.9835, 270);
     private final Pose point2Start = poseFactory.of(59.7203, 13.9835, 270);
     private final Pose point2 = poseFactory.of(21.8519, 46.8937, 180);
@@ -79,19 +79,21 @@ public class PedroV2 extends LinearOpMode {
     public Command autoRoutine() {
         return sequential(
                 follow(follower, path1()),
-                waitMs(2000),
+                startShooting(),
                 follow(follower, path2()),
-                waitMs(750),
+                startCollecting(),
                 follow(follower, path3()),
-                waitMs(1500),
+                transfer(),
                 follow(follower, flower1toshotB()),
-                waitMs(2000),
+                stopCollecting(),
+                startShooting(),
                 follow(follower, path5()),
-                waitMs(750),
+                startCollecting(),
                 follow(follower, path6()),
-                waitMs(1500),
+                transfer(),
                 follow(follower, path7()),
-                waitMs(2000),
+                stopCollecting(),
+                startShooting(),
                 follow(follower, path8()),
                 follow(follower, path9())
         );
@@ -110,6 +112,40 @@ public class PedroV2 extends LinearOpMode {
         flowerServo1.setPosition(position);
         flowerServo2.setPosition(position);
     }
+    private void setShooterVelocity(double ticksPerSecond) {
+        shooterLeft.setVelocity(ticksPerSecond);
+        shooterRight.setVelocity(ticksPerSecond);
+    }
+
+    private void runBangBangShooter() {
+        double currentVelocity = (shooterLeft.getVelocity() + shooterRight.getVelocity()) / 2.0;
+
+        if (currentVelocity < TARGET_SHOOTER_VELOCITY) {
+            setShooterPower(1.0); // recover
+        } else {
+            setShooterPower(SHOOTER_IDLE_POWER); // maintain
+        }
+    }
+
+
+
+    Command startCollecting() {
+        return sequential(
+                instant(() -> setFlower(FLOWER_DOWN_POS)),
+                waitMs(750)
+
+
+        );
+    }
+
+    Command stopCollecting() {
+        return sequential(
+                instant(() -> setFlower(FLOWER_UP_POS)),
+                waitMs(500)
+
+        );
+
+    }
 
     Command transfer() {
         return sequential(
@@ -119,12 +155,20 @@ public class PedroV2 extends LinearOpMode {
         );
     }
 
-    Command startCollecting() {
+
+
+    Command startShooting() {
         return sequential(
-                instant(() -> setFlower(FLOWER_DOWN_POS)),
-                waitMs(750)
+                instant(() -> runBangBangShooter()),
+                waitMs(2000),
+                instant(() -> setShooterPower(0))
+
         );
     }
+
+
+
+
 
 
 
@@ -136,10 +180,6 @@ public class PedroV2 extends LinearOpMode {
         follower.setPose(sTART);
         follower.update();
 
-        frontLeft    = hardwareMap.get(DcMotor.class, "fl");
-        frontRight   = hardwareMap.get(DcMotor.class, "fr");
-        backLeft     = hardwareMap.get(DcMotor.class, "bl");
-        backRight    = hardwareMap.get(DcMotor.class, "br");
         transferLeft  = hardwareMap.get(DcMotor.class, "tl");
         transferRight = hardwareMap.get(DcMotor.class, "tr");
         shooterLeft  = hardwareMap.get(DcMotorEx.class, "sl");
@@ -147,11 +187,6 @@ public class PedroV2 extends LinearOpMode {
         flowerServo1 = hardwareMap.get(Servo.class, "f1");
         flowerServo2 = hardwareMap.get(Servo.class, "f2");
         stopperServo = hardwareMap.get(Servo.class, "ss");
-
-        frontLeft.setDirection(DcMotorSimple.Direction.FORWARD);
-        backLeft.setDirection(DcMotorSimple.Direction.FORWARD);
-        frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
-        backRight.setDirection(DcMotorSimple.Direction.REVERSE);
 
         shooterLeft.setDirection(DcMotorSimple.Direction.FORWARD);
         shooterRight.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -163,10 +198,6 @@ public class PedroV2 extends LinearOpMode {
         flowerServo2.setDirection(Servo.Direction.REVERSE);
         stopperServo.setDirection(Servo.Direction.FORWARD);
 
-        for (DcMotor m : new DcMotor[]{frontLeft, frontRight, backLeft, backRight}) {
-            m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        }
 
 
         shooterLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);

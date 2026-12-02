@@ -17,15 +17,15 @@ public class HamzaTeli extends OpMode {
 
 
     private static final double TARGET_SHOOTER_VELOCITY = 2000.0; // Ticks per second
-    private static final double SHOOTER_IDLE_POWER      = 0.2;    // Maintenance power
+    private static final double SHOOTER_IDLE_POWER      = 0.1;    // Maintenance power
 
 
     private static final double FLOWER_UP_POS   = 1.0;
     private static final double FLOWER_DOWN_POS = 0.6;
 
 
-    private static final double STOPPER_CLOSED_POS = 0.0;
-    private static final double STOPPER_OPEN_POS   = 0.5;
+    private static final double STOPPER_CLOSED_POS = 1.0;
+    private static final double STOPPER_OPEN_POS   = 0.6;
     private static final double FEED_DURATION_MS   = 300.0; // Time in ms to stay open for 1 pollen
 
     private static final boolean SWAP_BACK_MOTORS = false;
@@ -45,7 +45,7 @@ public class HamzaTeli extends OpMode {
 
     @Override
     public void init() {
-
+        // --- Hardware Mapping ---
         frontLeft    = hardwareMap.get(DcMotor.class, "fl");
         frontRight   = hardwareMap.get(DcMotor.class, "fr");
         backLeft     = hardwareMap.get(DcMotor.class, SWAP_BACK_MOTORS ? "br" : "bl");
@@ -126,10 +126,9 @@ public class HamzaTeli extends OpMode {
         if (gamepad1.right_bumper) {
 
             setShooterPower(-1.0);
-            stopperServo.setPosition(STOPPER_CLOSED_POS);
             isFeeding = false;
         } else if (gamepad1.right_trigger > 0.1) {
-
+            stopperServo.setPosition(STOPPER_CLOSED_POS);
             runBangBangShooter();
             runStopperLogic();
         } else {
@@ -143,7 +142,10 @@ public class HamzaTeli extends OpMode {
         telemetry.addData("Shooter L Vel", shooterLeft.getVelocity());
         telemetry.addData("Shooter R Vel", shooterRight.getVelocity());
         telemetry.addData("Stopper State", isFeeding ? "OPEN (Feeding)" : "CLOSED");
+        telemetry.addData("servo position", stopperServo.getPosition());
         telemetry.addData("Flower State", flowerIsDown ? "DOWN" : "UP");
+        telemetry.addData("Flower servo 1", flowerServo1.getPosition());
+        telemetry.addData("Flower servo 2", flowerServo2.getPosition());
         telemetry.update();
     }
 
