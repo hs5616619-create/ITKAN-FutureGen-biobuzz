@@ -114,6 +114,16 @@ public class Meet2BackAuton extends LinearOpMode {
         follower.setPose(start);
         follower.update();
 
+        flowerServo1 = hardwareMap.get(Servo.class, "f1");
+        flowerServo2 = hardwareMap.get(Servo.class, "f2");
+
+        flowerServo1.setDirection(Servo.Direction.FORWARD);
+        flowerServo2.setDirection(Servo.Direction.REVERSE);
+
+
+        flowerServo1.setPosition(1.0);
+        flowerServo2.setPosition(1.0);
+
 
 
         waitForStart();
