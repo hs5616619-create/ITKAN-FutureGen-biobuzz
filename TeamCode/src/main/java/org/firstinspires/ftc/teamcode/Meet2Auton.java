@@ -40,6 +40,9 @@ public class Meet2Auton extends LinearOpMode {
     private static final double FLOWER_DOWN_POS = 0.6;   // TUNE with ServoTuner (HamzaTeli2 uses 0.6)
     private static final double FLOWER_MOVE_MS  = 750;   // time for the bar to get there
     private static final double BACKUP_INCHES   = 6;     // TUNE: how far to back out of a flower after intaking
+    // FLOWER 1 HEIGHT: change this to move where the robot stops at flower 1 up/down on the field (y).
+    // Bigger = higher (+y). Robot stopped too low, so it was raised by 2 in. It moves all 6 flower-1 points below together.
+    private static final double FLOWER1_Y_SHIFT = 2;
 
     // Same as HamzaTeli2 (swapped: 0.5 blocks, 0.0 lets pollen through). TUNE with ServoTuner.
     private static final double STOPPER_CLOSED_POS = 0.7;
@@ -58,12 +61,12 @@ public class Meet2Auton extends LinearOpMode {
     private final Pose sTART = poseFactory.of(59.9788, 9, 0);
     private final Pose startToShoot1Pose = poseFactory.of(59.7203, 13.9835, 90);
     private final Pose shoot1PoseToFlowerDown1PoseStart = poseFactory.of(59.7203, 13.9835, 90);
-    private final Pose shoot1PoseToFlowerDown1Pose = poseFactory.of(21.8519, 46.8937, 180);
-    private final Pose flowerDown1PoseToFlower1Start = poseFactory.of(21.8519, 46.8937, 180);
-    private final Pose flowerDown1PoseToFlower1 = poseFactory.of(9.8523, 46.7747, 180);
-    private final Pose flower1ToFlowerDown1PoseStart = poseFactory.of(9.8523, 46.7747, 180);
-    private final Pose flower1ToFlowerDown1Pose = poseFactory.of(17.0972, 46.6254, 180);
-    private final Pose flowerDown1PoseToShoot2PoseStart = poseFactory.of(17.0972, 46.6254, 180);
+    private final Pose shoot1PoseToFlowerDown1Pose = poseFactory.of(21.8519, 46.8937 + FLOWER1_Y_SHIFT, 180);
+    private final Pose flowerDown1PoseToFlower1Start = poseFactory.of(21.8519, 46.8937 + FLOWER1_Y_SHIFT, 180);
+    private final Pose flowerDown1PoseToFlower1 = poseFactory.of(9.8523, 46.7747 + FLOWER1_Y_SHIFT, 180);   // flower 1 stop
+    private final Pose flower1ToFlowerDown1PoseStart = poseFactory.of(9.8523, 46.7747 + FLOWER1_Y_SHIFT, 180);
+    private final Pose flower1ToFlowerDown1Pose = poseFactory.of(17.0972, 46.6254 + FLOWER1_Y_SHIFT, 180);
+    private final Pose flowerDown1PoseToShoot2PoseStart = poseFactory.of(17.0972, 46.6254 + FLOWER1_Y_SHIFT, 180);
     private final Pose flowerDown1PoseToShoot2Pose = poseFactory.of(63.621, 126.3525, 263);
     private final Pose flowerDown1PoseToShoot2PoseControl1 = poseFactory.of(14.4827, 107.2396, 0);
     private final Pose shoot2PoseToFlowerDown2PoseStart = poseFactory.of(63.621, 126.3525, 263);
