@@ -42,7 +42,7 @@ public class trialAuton extends LinearOpMode {
     private static final double BACKUP_INCHES   = 6;     // TUNE: how far to back out of a flower after intaking
 
     // Same as HamzaTeli2 (swapped: 0.5 blocks, 0.0 lets pollen through). TUNE with ServoTuner.
-    private static final double STOPPER_CLOSED_POS = 0.5;
+    private static final double STOPPER_CLOSED_POS = 0.7;
     private static final double STOPPER_OPEN_POS   = 0.0;
 
     private DcMotor transferLeft, transferRight;

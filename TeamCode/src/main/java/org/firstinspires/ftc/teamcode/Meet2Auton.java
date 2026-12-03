@@ -31,7 +31,7 @@ public class Meet2Auton extends LinearOpMode {
     private static final double INTAKE_MS = 1500;        // TUNE: how long intakeFor() runs at a flower
     private static final double SHOOT_MS  = 1500;        // TUNE: how long shootFor() feeds the shooter
 
-    private static final double TARGET_SHOOTER_VELOCITY = 1350; // encoder ticks per second
+    private static final double TARGET_SHOOTER_VELOCITY = 1600; // encoder ticks per second
     private static final double VELOCITY_TOLERANCE = 100;         // same as HamzaTeli2
     private static final double STEADY_MS = 150;                  // same as HamzaTeli2
     private static final double SPINUP_TIMEOUT_MS = 2000;         // shoot anyway if never steady
@@ -42,7 +42,7 @@ public class Meet2Auton extends LinearOpMode {
     private static final double BACKUP_INCHES   = 6;     // TUNE: how far to back out of a flower after intaking
 
     // Same as HamzaTeli2 (swapped: 0.5 blocks, 0.0 lets pollen through). TUNE with ServoTuner.
-    private static final double STOPPER_CLOSED_POS = 0.5;
+    private static final double STOPPER_CLOSED_POS = 0.7;
     private static final double STOPPER_OPEN_POS   = 0.0;
 
     private DcMotor transferLeft, transferRight;
@@ -55,7 +55,7 @@ public class Meet2Auton extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose sTART = poseFactory.of(59.9788, 9, 90);
+    private final Pose sTART = poseFactory.of(59.9788, 9, 0);
     private final Pose startToShoot1Pose = poseFactory.of(59.7203, 13.9835, 90);
     private final Pose shoot1PoseToFlowerDown1PoseStart = poseFactory.of(59.7203, 13.9835, 90);
     private final Pose shoot1PoseToFlowerDown1Pose = poseFactory.of(21.8519, 46.8937, 180);

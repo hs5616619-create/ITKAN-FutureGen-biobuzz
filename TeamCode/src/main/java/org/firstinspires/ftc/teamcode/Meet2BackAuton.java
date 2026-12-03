@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode;
 
-import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
 
 import com.pedropathing.api.PoseFactory;
@@ -23,8 +22,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "AutoPath", group = "Autonomous")
-public class PedroV3BackAuton extends LinearOpMode {
+@Autonomous(name = "Meet2BackAuton", group = "Autonomous")
+public class Meet2BackAuton extends LinearOpMode {
 
     private static final double SHOOT_MS  = 1500;        // TUNE: how long shootFor() feeds the shooter
     private static final double TRANSFER_POWER = -1.0;
@@ -43,10 +42,10 @@ public class PedroV3BackAuton extends LinearOpMode {
     private final Pose cornerToParkStart = poseFactory.of(12.4292, 125.8244, 270);
     private final Pose cornerToPark = poseFactory.of(12.6221, 115.1992, 270);
 
-    private void setShooterVelocity(double ticksPerSecond) {
-        shooterLeft.setVelocity(ticksPerSecond);
-        shooterRight.setVelocity(ticksPerSecond);
-    }
+//    private void setShooterVelocity(double ticksPerSecond) {
+//        shooterLeft.setVelocity(ticksPerSecond);
+//        shooterRight.setVelocity(ticksPerSecond);
+//    }
 
     private DcMotor transferLeft, transferRight;
     private DcMotorEx shooterLeft, shooterRight;
@@ -59,8 +58,8 @@ public class PedroV3BackAuton extends LinearOpMode {
     public Command autoRoutine() {
         return sequential(
                 follow(follower, startToShot()),
-                shootFor(SHOOT_MS),
-                waitMs(2000),
+//                shootFor(SHOOT_MS),
+//                waitMs(2000),
                 follow(follower, shotToCorner()),
                 follow(follower, cornerToPark())
         );
@@ -70,7 +69,7 @@ public class PedroV3BackAuton extends LinearOpMode {
 
     Command shootFor(double ms) {
         return sequential(
-                instant(() -> setShooterVelocity(TARGET_SHOOTER_VELOCITY)),
+//                instant(() -> setShooterVelocity(TARGET_SHOOTER_VELOCITY)),
                 instant(() -> steadyTimer.reset()),
                 race(waitUntil(() -> shooterReady()), waitMs(SPINUP_TIMEOUT_MS)),
                 instant(() -> stopperServo.setPosition(STOPPER_OPEN_POS)),
