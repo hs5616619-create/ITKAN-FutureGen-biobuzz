@@ -43,6 +43,9 @@ public class Meet2Auton extends LinearOpMode {
     // FLOWER 1 HEIGHT: change this to move where the robot stops at flower 1 up/down on the field (y).
     // Bigger = higher (+y). Robot stopped too low, so it was raised by 2 in. It moves all 6 flower-1 points below together.
     private static final double FLOWER1_Y_SHIFT = 2;
+    // If the robot hasn't finished driving into / out of a flower by then (it's pushing against the flower),
+    // stop trying and go to the next step. TUNE: too short = it gives up before reaching the flower.
+    private static final double FLOWER_DRIVE_TIMEOUT_MS = 1500;
 
     // Same as HamzaTeli2 (swapped: 0.5 blocks, 0.0 lets pollen through). TUNE with ServoTuner.
     private static final double STOPPER_CLOSED_POS = 0.7;
@@ -82,6 +85,11 @@ public class Meet2Auton extends LinearOpMode {
     private final Pose prepForParkPoseToLandingZoneStart = poseFactory.of(14.7567, 79.9862, 90);
     private final Pose prepForParkPoseToLandingZone = poseFactory.of(14.3685, 95.6326, 90);
 
+    // Follow a path, but give up after ms and go on to the next step (so it can't get stuck on a flower).
+    Command followFor(Path path, double ms) {
+        return race(follow(follower, path), waitMs(ms));
+    }
+
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
@@ -89,17 +97,17 @@ public class Meet2Auton extends LinearOpMode {
                 shootFor(SHOOT_MS),
                 follow(follower, shoot1PoseToFlowerDown1Pose()),
                 lowerFlower(),
-                follow(follower, flowerDown1PoseToFlower1()),
+                followFor(flowerDown1PoseToFlower1(), FLOWER_DRIVE_TIMEOUT_MS),
                 intakeFor(INTAKE_MS),
-                follow(follower, flower1ToFlowerDown1Pose()),
+                followFor(flower1ToFlowerDown1Pose(), FLOWER_DRIVE_TIMEOUT_MS),
                 liftFlower(),
                 follow(follower, flowerDown1PoseToShoot2Pose()),
                 shootFor(SHOOT_MS),
                 follow(follower, shoot2PoseToFlowerDown2Pose()),
                 lowerFlower(),
-                follow(follower, flowerDown2PoseToFlower2()),
+                followFor(flowerDown2PoseToFlower2(), FLOWER_DRIVE_TIMEOUT_MS),
                 intakeFor(INTAKE_MS),
-                follow(follower, flower2PoseToFlowerDown2Pose()),
+                followFor(flower2PoseToFlowerDown2Pose(), FLOWER_DRIVE_TIMEOUT_MS),
                 liftFlower(),
                 follow(follower, flowerDown2PoseToShoot2Pose()),
                 shootFor(SHOOT_MS),
