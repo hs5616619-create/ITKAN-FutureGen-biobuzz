@@ -53,9 +53,9 @@ public class Meet2TeleopV2 extends OpMode {
     private static final double MIN_CLOSED_MS = 300;
 
     private static final boolean SWAP_BACK_MOTORS = false;
-    // the Pedro heading (degrees) that points AWAY from the drivers. Used only when auton handed
-    // over its heading (PoseHandoff). Test: run auton, start this, push forward: robot must go away from you.
-    private static final double DRIVER_FORWARD_DEG = 0;
+    // the Pedro heading that points away from the drivers. use this when auton hands off pose
+    // use 180 deg for driver on the left side of field (red parking lot)
+    private static final double DRIVER_FORWARD_DEG = 180;
 
     private static final Pose RESET_POSE = new Pose(9, 9, Math.toRadians(0));
 
@@ -70,7 +70,7 @@ public class Meet2TeleopV2 extends OpMode {
     private static final Pose BASKET_TOP_LEFT     = new Pose(66, 78, 0);
     private static final Pose BASKET_TOP_RIGHT    = new Pose(78, 78, 0);
     // same as Meet4's Limelight aim (per DEGREE of error)
-    private static final double AIM_KP = 0.02, AIM_MIN_TURN = 0.06, AIM_MAX_TURN = 0.4, AIMED_DEG = 1.0;
+    private static final double AIM_KP = 0.02, AIM_MIN_TURN = 0.06, AIM_MAX_TURN = 0.8, AIMED_DEG = 1.0;
     // TODO 5 (auto-aim): four target points (x, y), one per basket, and the field center (72, 72)
     //   that splits the field into 4 quadrants. Also AIM_KP, AIM_MIN_TURN, AIM_MAX_TURN, AIMED_DEG
     //   (start with the Limelight values from Meet4Teleop: 0.02 per DEGREE, 0.06, 0.4, 1.0).

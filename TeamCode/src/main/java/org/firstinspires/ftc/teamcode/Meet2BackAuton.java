@@ -137,6 +137,10 @@ public class Meet2BackAuton extends LinearOpMode {
             telemetry.addData("y", follower.pose().y());
             telemetry.addData("heading", follower.pose().heading());
 
+            PoseHandoff.x=follower.pose().x();
+            PoseHandoff.y=follower.pose().y();
+            PoseHandoff.headingRad=follower.pose().heading();
+
             if (follower.currentPath() != null) {
                 telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
                 telemetry.addData("Path number", follower.pathIndex());
