@@ -125,7 +125,9 @@ public class Meet2TeleopV2 extends OpMode {
             localizer.setPose(new Pose(PoseHandoff.x, PoseHandoff.y, PoseHandoff.headingRad));
             PoseHandoff.x = PoseHandoff.y = PoseHandoff.headingRad = Double.NaN;
         } else {
-            localizer.reset();
+            // no auton: the way the robot faces now = forward (away from the drivers).
+            // x, y are unknown (0, 0) until you drive into the corner and press SHARE, so don't trust the aim before that.
+            localizer.setPose(new Pose(0, 0, Math.toRadians(DRIVER_FORWARD_DEG)));
         }
 
         frontLeft.setDirection(DcMotorSimple.Direction.FORWARD);
