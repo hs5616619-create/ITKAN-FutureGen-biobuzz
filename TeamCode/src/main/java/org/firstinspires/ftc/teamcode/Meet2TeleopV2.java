@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
 
+import com.pedropathing.math.Pose;
+import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -11,7 +13,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 
 /*
@@ -55,10 +57,20 @@ public class Meet2TeleopV2 extends OpMode {
     // over its heading (PoseHandoff). Test: run auton, start this, push forward: robot must go away from you.
     private static final double DRIVER_FORWARD_DEG = 0;
 
+    private static final Pose RESET_POSE = new Pose(9, 9, Math.toRadians(0));
+
     // TODO 2b (pose handoff): a START_POSE (x, y, heading) for when no auton ran:
     //   the spot + direction you always place the robot at before pressing INIT.
     // TODO 4 (pose handoff): a RESET_POSE: a spot you can drive the robot into (a corner / against a wall)
     //   during the match, to fix drift.
+    private static final double FIELD_CENTER = 72;
+    // TUNE on a real field: the point inside each basket to aim at
+    private static final Pose BASKET_BOTTOM_LEFT  = new Pose(66, 66, 0);
+    private static final Pose BASKET_BOTTOM_RIGHT = new Pose(78, 66, 0);
+    private static final Pose BASKET_TOP_LEFT     = new Pose(66, 78, 0);
+    private static final Pose BASKET_TOP_RIGHT    = new Pose(78, 78, 0);
+    // same as Meet4's Limelight aim (per DEGREE of error)
+    private static final double AIM_KP = 0.02, AIM_MIN_TURN = 0.06, AIM_MAX_TURN = 0.4, AIMED_DEG = 1.0;
     // TODO 5 (auto-aim): four target points (x, y), one per basket, and the field center (72, 72)
     //   that splits the field into 4 quadrants. Also AIM_KP, AIM_MIN_TURN, AIM_MAX_TURN, AIMED_DEG
     //   (start with the Limelight values from Meet4Teleop: 0.02 per DEGREE, 0.06, 0.4, 1.0).
@@ -72,7 +84,7 @@ public class Meet2TeleopV2 extends OpMode {
     private GoBildaPinpointDriver pinpoint;   // only its gyro (heading) is used here
     // TODO 1 (pose handoff): replace "pinpoint" with Pedro's localizer, so teleop knows x and y too
     //   (the raw Pinpoint here has no pod settings, so its x/y would be wrong; Pedro's has them).
-
+    private PinpointLocalizer localizer;
     private boolean flowerIsDown = false;
 
 
@@ -102,17 +114,18 @@ public class Meet2TeleopV2 extends OpMode {
         flowerServo1 = hardwareMap.get(Servo.class, "f1");
         flowerServo2 = hardwareMap.get(Servo.class, "f2");
         stopperServo = hardwareMap.get(Servo.class, "ss");
-        pinpoint     = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+//        pinpoint     = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
         // TODO 1 (pose handoff): create the localizer here instead, using Constants.localizerConfig.
         // TODO 2 (pose handoff): replace the if/else below:
         //   auton ran (PoseHandoff.x is not NaN) -> set the localizer to auton's x, y, heading, then clear PoseHandoff
-        //   no auton                              -> set it to START_POSE
-        if (Double.isNaN(PoseHandoff.headingRad)) {
-            pinpoint.resetPosAndIMU();   // no auton: robot must be still, heading 0 = the way it faces now
+        //   no auton
+        //   -> set it to START_POSE
+        localizer = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
+        if (!Double.isNaN(PoseHandoff.x)) {
+            localizer.setPose(new Pose(PoseHandoff.x, PoseHandoff.y, PoseHandoff.headingRad));
+            PoseHandoff.x = PoseHandoff.y = PoseHandoff.headingRad = Double.NaN;
         } else {
-            // auton just ran: keep its heading so field-centric is right
-            pinpoint.setHeading(PoseHandoff.headingRad - Math.toRadians(DRIVER_FORWARD_DEG), AngleUnit.RADIANS);
-            PoseHandoff.headingRad = Double.NaN;   // use it once; a second teleop run re-zeroes
+            localizer.reset();
         }
 
         frontLeft.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -156,11 +169,15 @@ public class Meet2TeleopV2 extends OpMode {
         double x  = deadband(-gamepad1.left_stick_x);
         double rx = deadband(gamepad1.right_stick_x);
 
-        pinpoint.update();
-        double heading = pinpoint.getHeading(AngleUnit.RADIANS);
+//        pinpoint.update();
+//        double heading = pinpoint.getHeading(AngleUnit.RADIANS);
         // TODO 3 (pose handoff): update the localizer and read its pose (x, y, heading).
         //   For field-centric, heading = pose heading - DRIVER_FORWARD_DEG (in radians).
+        localizer.update();
+        Pose pose = localizer.state().pose();
+        double heading = pose.heading() - Math.toRadians(DRIVER_FORWARD_DEG);
         // TODO 4 (pose handoff): if the reset button is pressed (e.g. SHARE), set the localizer to RESET_POSE.
+        if (gamepad1.share) localizer.setPose(RESET_POSE);
         double fieldX = x * Math.cos(-heading) - y * Math.sin(-heading);
         double fieldY = x * Math.sin(-heading) + y * Math.cos(-heading);
         x = fieldX * 1.1;   // strafe correction goes AFTER the rotation (it fixes the robot's sideways motion)
@@ -168,9 +185,32 @@ public class Meet2TeleopV2 extends OpMode {
 
         // TODO 6 (auto-aim): pick the target: which quadrant is the robot in? (x < 72? y < 72?)
         //   -> that quadrant's basket point.
+        Pose target;
+        if(pose.x()< FIELD_CENTER){
+            if (pose.y() < FIELD_CENTER) {
+                target = BASKET_BOTTOM_LEFT;
+            }else {
+                target = BASKET_TOP_LEFT;
+            }
+
+            } else {
+                if (pose.y() < FIELD_CENTER){
+                    target = BASKET_BOTTOM_RIGHT;
+                }else{
+                    target = BASKET_TOP_RIGHT;
+                }
+            }
         // TODO 7 (auto-aim): angle from the robot to the target (Math.atan2), minus the robot's heading,
         //   wrapped to -180..180. While R2 or CIRCLE is held, replace rx with a turn toward it.
         //   aimed = |error| < AIMED_DEG.
+
+        double angleToTarget = Math.atan2(target.y() - pose.y(), target.x() - pose.x());
+        double errorDeg = Math.toDegrees(AngleUnit.normalizeRadians(angleToTarget - pose.heading()));
+        boolean aimed = Math.abs(errorDeg) < AIMED_DEG;
+        if (gamepad1.circle) {
+            double turn = AIM_KP * errorDeg + Math.copySign(AIM_MIN_TURN, errorDeg);
+            rx = aimed ? 0 : -Math.max(-AIM_MAX_TURN, Math.min(AIM_MAX_TURN, turn));
+        }
 
         double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0);
         frontLeft.setPower((y + x + rx) / denominator);
