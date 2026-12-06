@@ -22,8 +22,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "Meet2BackAuton", group = "Autonomous")
-public class Meet2BackAuton extends LinearOpMode {
+@Autonomous(name = "BackPark", group = "Autonomous")
+public class BackPark extends LinearOpMode {
 
     private static final double SHOOT_MS  = 1500;        // TUNE: how long shootFor() feeds the shooter
     private static final double TRANSFER_POWER = -1.0;

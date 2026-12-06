@@ -24,10 +24,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-// Meet2AutonV2 = Meet2Auton + a pause before each shot + saves its pose for teleop (PoseHandoff).
-@Autonomous(name = "Meet2AutonV2", group = "Autonomous")
-public class Meet2AutonV2 extends LinearOpMode {
-
+@Autonomous(name = "BackShoot", group = "Autonomous")
+public class BackShoot extends LinearOpMode {
     private static final double TRANSFER_POWER = -1.0;   // pulls pollen in (same as HamzaTeli's L2)
     private static final double INTAKE_MS = 1500;        // TUNE: how long intakeFor() runs at a flower
     private static final double SHOOT_MS  = 1500;        // TUNE: how long shootFor() feeds the shooter
@@ -65,61 +63,26 @@ public class Meet2AutonV2 extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose sTART = poseFactory.of(59.9788, 9, 0);
-    private final Pose startToShoot1Pose = poseFactory.of(59.7203, 13.9835, 90);
-    private final Pose shoot1PoseToFlowerDown1PoseStart = poseFactory.of(59.7203, 13.9835, 90);
-    private final Pose shoot1PoseToFlowerDown1Pose = poseFactory.of(21.8519, 46.8937 + FLOWER1_Y_SHIFT, 180);
-    private final Pose flowerDown1PoseToFlower1Start = poseFactory.of(21.8519, 46.8937 + FLOWER1_Y_SHIFT, 180);
-    private final Pose flowerDown1PoseToFlower1 = poseFactory.of(9.8523, 46.7747 + FLOWER1_Y_SHIFT, 180);   // flower 1 stop
-    private final Pose flower1ToFlowerDown1PoseStart = poseFactory.of(9.8523, 46.7747 + FLOWER1_Y_SHIFT, 180);
-    private final Pose flower1ToFlowerDown1Pose = poseFactory.of(17.0972, 46.6254 + FLOWER1_Y_SHIFT, 180);
-    private final Pose flowerDown1PoseToShoot2PoseStart = poseFactory.of(17.0972, 46.6254 + FLOWER1_Y_SHIFT, 180);
-    private final Pose flowerDown1PoseToShoot2Pose = poseFactory.of(63.621, 126.3525, 263);
-    private final Pose flowerDown1PoseToShoot2PoseControl1 = poseFactory.of(14.4827, 107.2396, 0);
-    private final Pose shoot2PoseToFlowerDown2PoseStart = poseFactory.of(63.621, 126.3525, 263);
-    private final Pose shoot2PoseToFlowerDown2Pose = poseFactory.of(46.6685, 118.7013, 90);
-    private final Pose flowerDown2PoseToFlower2Start = poseFactory.of(46.6685, 118.7013, 90);
-    private final Pose flowerDown2PoseToFlower2 = poseFactory.of(46.7152, 131.3486, 90);
-    private final Pose flower2PoseToFlowerDown2PoseStart = poseFactory.of(46.7152, 131.3486, 90);
-    private final Pose flower2PoseToFlowerDown2Pose = poseFactory.of(46.7343, 124.712, 90);
-    private final Pose flowerDown2PoseToShoot2PoseStart = poseFactory.of(46.7343, 124.712, 90);
-    private final Pose flowerDown2PoseToShoot2Pose = poseFactory.of(64.276, 122.7908, 263);
-    private final Pose shoot2PoseToPrepForParkPoseStart = poseFactory.of(64.276, 122.7908, 263);
-    private final Pose shoot2PoseToPrepForParkPose = poseFactory.of(14.7567, 79.9862, 90);
-    private final Pose prepForParkPoseToLandingZoneStart = poseFactory.of(14.7567, 79.9862, 90);
-    private final Pose prepForParkPoseToLandingZone = poseFactory.of(14.3685, 95.6326, 90);
-
-    // Follow a path, but give up after ms and go on to the next step (so it can't get stuck on a flower).
-    Command followFor(Path path, double ms) {
-        return race(follow(follower, path), waitMs(ms));
-    }
+    private final Pose start = poseFactory.of(60.1439, 131.7011, 270);
+    private final Pose path1 = poseFactory.of(60, 120, 270);
+    private final Pose shootStart = poseFactory.of(60, 120, 270);
+    private final Pose shoot = poseFactory.of(60, 119, 270);
+    private final Pose point3Start = poseFactory.of(60, 119, 270);
+    private final Pose point3 = poseFactory.of(17.5387, 128.1761, 180);
+    private final Pose point3Control1 = poseFactory.of(30.5038, 108.1794, 0);
+    private final Pose point4Start = poseFactory.of(17.5387, 128.1761, 180);
+    private final Pose point4 = poseFactory.of(17.7607, 110.5797, 180);
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
-                follow(follower, startToShoot1Pose()),
+                follow(follower, path1()),
+                waitMs(15000),
+                follow(follower, shoot()),
                 waitMs(SETTLE_MS),   // let the robot stop turning before shooting
                 shootFor(SHOOT_MS),
-                follow(follower, shoot1PoseToFlowerDown1Pose()),
-                lowerFlower(),
-                followFor(flowerDown1PoseToFlower1(), FLOWER_DRIVE_TIMEOUT_MS),
-                intakeFor(INTAKE_MS),
-                followFor(flower1ToFlowerDown1Pose(), FLOWER_DRIVE_TIMEOUT_MS),
-                liftFlower(),
-                follow(follower, flowerDown1PoseToShoot2Pose()),
-                waitMs(SETTLE_MS),   // let the robot stop turning before shooting
-                shootFor(SHOOT_MS),
-                follow(follower, shoot2PoseToFlowerDown2Pose()),
-                lowerFlower(),
-                followFor(flowerDown2PoseToFlower2(), FLOWER_DRIVE_TIMEOUT_MS),
-                intakeFor(INTAKE_MS),
-                followFor(flower2PoseToFlowerDown2Pose(), FLOWER_DRIVE_TIMEOUT_MS),
-                liftFlower(),
-                follow(follower, flowerDown2PoseToShoot2Pose()),
-                waitMs(SETTLE_MS),   // let the robot stop turning before shooting
-                shootFor(SHOOT_MS),
-                follow(follower, shoot2PoseToPrepForParkPose()),
-                follow(follower, prepForParkPoseToLandingZone())
+                follow(follower, path3()),
+                follow(follower, path4())
         );
     }
 
@@ -193,7 +156,7 @@ public class Meet2AutonV2 extends LinearOpMode {
     public void runOpMode() {
         Scheduler.reset();
         follower = Constants.create(hardwareMap);   // sets up the 4 drive motors and the Pinpoint
-        follower.setPose(startToShoot1Pose);
+        follower.setPose(shoot);
         follower.update();
 
         transferLeft  = hardwareMap.get(DcMotor.class, "tl");
@@ -240,7 +203,9 @@ public class Meet2AutonV2 extends LinearOpMode {
             telemetry.addData("shooter speed", shooterSpeed());
 
             // save the pose every loop so teleop can pick it up (even if auton is stopped early)
-            PoseHandoff.save(follower.pose());
+            PoseHandoff.x = follower.pose().x();
+            PoseHandoff.y = follower.pose().y();
+            PoseHandoff.headingRad = follower.pose().heading();
 
             if (follower.currentPath() != null) {
                 telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
@@ -253,48 +218,19 @@ public class Meet2AutonV2 extends LinearOpMode {
         setShooterPower(0);
     }
 
-    public Path startToShoot1Pose() {
-        return Paths.line(sTART, startToShoot1Pose).constant(startToShoot1Pose);
+    public Path path1() {
+        return Paths.line(start, path1).linear(start, path1);
     }
 
-    public Path shoot1PoseToFlowerDown1Pose() {
-        return Paths.line(shoot1PoseToFlowerDown1PoseStart, shoot1PoseToFlowerDown1Pose).linear(shoot1PoseToFlowerDown1PoseStart, shoot1PoseToFlowerDown1Pose);
+    public Path shoot() {
+        return Paths.line(shootStart, shoot).linear(shootStart, shoot);
     }
 
-    public Path flowerDown1PoseToFlower1() {
-        return Paths.line(flowerDown1PoseToFlower1Start, flowerDown1PoseToFlower1).linear(flowerDown1PoseToFlower1Start, flowerDown1PoseToFlower1);
+    public Path path3() {
+        return Paths.curve(point3Start, point3Control1, point3).linear(point3Start, point3);
     }
 
-    public Path flower1ToFlowerDown1Pose() {
-        return Paths.line(flower1ToFlowerDown1PoseStart, flower1ToFlowerDown1Pose).linear(flower1ToFlowerDown1PoseStart, flower1ToFlowerDown1Pose);
-    }
-
-    public Path flowerDown1PoseToShoot2Pose() {
-        return Paths.curve(flowerDown1PoseToShoot2PoseStart, flowerDown1PoseToShoot2PoseControl1, flowerDown1PoseToShoot2Pose).linear(flowerDown1PoseToShoot2PoseStart, flowerDown1PoseToShoot2Pose);
-    }
-
-    public Path shoot2PoseToFlowerDown2Pose() {
-        return Paths.line(shoot2PoseToFlowerDown2PoseStart, shoot2PoseToFlowerDown2Pose).linear(shoot2PoseToFlowerDown2PoseStart, shoot2PoseToFlowerDown2Pose);
-    }
-
-    public Path flowerDown2PoseToFlower2() {
-        return Paths.line(flowerDown2PoseToFlower2Start, flowerDown2PoseToFlower2).linear(flowerDown2PoseToFlower2Start, flowerDown2PoseToFlower2);
-    }
-
-    public Path flower2PoseToFlowerDown2Pose() {
-        return Paths.line(flower2PoseToFlowerDown2PoseStart, flower2PoseToFlowerDown2Pose).linear(flower2PoseToFlowerDown2PoseStart, flower2PoseToFlowerDown2Pose);
-    }
-
-    public Path flowerDown2PoseToShoot2Pose() {
-        return Paths.line(flowerDown2PoseToShoot2PoseStart, flowerDown2PoseToShoot2Pose).linear(flowerDown2PoseToShoot2PoseStart, flowerDown2PoseToShoot2Pose);
-    }
-
-    public Path shoot2PoseToPrepForParkPose() {
-        return Paths.line(shoot2PoseToPrepForParkPoseStart, shoot2PoseToPrepForParkPose).linear(shoot2PoseToPrepForParkPoseStart, shoot2PoseToPrepForParkPose);
-    }
-
-    public Path prepForParkPoseToLandingZone() {
-        return Paths.line(prepForParkPoseToLandingZoneStart, prepForParkPoseToLandingZone).linear(prepForParkPoseToLandingZoneStart, prepForParkPoseToLandingZone);
+    public Path path4() {
+        return Paths.line(point4Start, point4).linear(point4Start, point4);
     }
 }
-
