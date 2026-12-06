@@ -215,6 +215,7 @@ public class Meet2TeleopV2 extends OpMode {
         double errorDeg = Math.toDegrees(AngleUnit.normalizeRadians(angleToTarget - pose.heading()));
         boolean aimed = Math.abs(errorDeg) < AIMED_DEG;
         if (gamepad1.circle) {
+            // AIM_KP controls how hard the robot turns for each degree it's off target
             double turn = AIM_KP * errorDeg + Math.copySign(AIM_MIN_TURN, errorDeg);
             rx = aimed ? 0 : -Math.max(-AIM_MAX_TURN, Math.min(AIM_MAX_TURN, turn));
         }
