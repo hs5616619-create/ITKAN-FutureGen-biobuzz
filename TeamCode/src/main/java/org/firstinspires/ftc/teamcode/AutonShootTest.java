@@ -12,7 +12,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * AUTON SHOOT TEST: the robot does NOT drive. Put it at the shooting spot, load 4 balls, press a button.
  * Each test works like auton: the flywheel starts from a stop, shoots, then turns off.
  *
- *   CROSS    = A: Meet2Auton shooting (open, transfer full power for 1.5 s)
+ *   CROSS    = A: Meet2AutonV1 shooting (open, transfer full power for 1.5 s)
  *   CIRCLE   = B: same, but feed for 3 s       (balls 3-4 just didn't get there in time?)
  *   SQUARE   = C: slow feed: 0.5 power for 3 s (spaces the balls out so the flywheel recovers)
  *   TRIANGLE = D: pulses: 4 x (wait for speed, open, feed FEED_MS, close, wait 300 ms)
@@ -27,16 +27,16 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 @TeleOp(name = "AutonShootTest", group = "Test")
 public class AutonShootTest extends LinearOpMode {
 
-    private static final double TRANSFER_POWER = -1.0;   // same as Meet2Auton
+    private static final double TRANSFER_POWER = -1.0;   // same as Meet2AutonV1
     private static final double SLOW_POWER     = -0.5;   // test C
     private static final double VELOCITY_TOLERANCE = 100;
     private static final double STEADY_MS = 150;
     private static final double SPINUP_TIMEOUT_MS = 2000;
     private static final double MIN_CLOSED_MS = 300;     // test D
-    private static final double STOPPER_CLOSED_POS = 0.7;   // same as Meet2Auton
+    private static final double STOPPER_CLOSED_POS = 0.7;   // same as Meet2AutonV1
     private static final double STOPPER_OPEN_POS   = 0.0;
 
-    private double target = 1600;    // Meet2Auton's speed
+    private double target = 1600;    // Meet2AutonV1's speed
     private double feedMs = 250;     // test D: one pulse
 
     private DcMotor transferLeft, transferRight;

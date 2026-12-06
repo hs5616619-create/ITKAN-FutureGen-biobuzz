@@ -23,7 +23,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-// Meet2AutonV2 = Meet2Auton + a pause before each shot + saves its pose for teleop (PoseHandoff).
+// Meet2AutonV2 = Meet2AutonV1 + a pause before each shot + saves its pose for teleop (PoseHandoff).
 @Autonomous(name = "FrontFull", group = "Autonomous")
 public class FrontFull extends LinearOpMode {
 
