@@ -85,6 +85,8 @@ public class Meet2TeleopV2 extends OpMode {
     // TODO 1 (pose handoff): replace "pinpoint" with Pedro's localizer, so teleop knows x and y too
     //   (the raw Pinpoint here has no pod settings, so its x/y would be wrong; Pedro's has them).
     private PinpointLocalizer localizer;
+    // shown at INIT and during the match: did auton's pose arrive?
+    private String handoffStatus = "NO AUTON POSE (redeployed, power cycled, or teleop INIT'd twice?) -> x, y = 0";
     private boolean flowerIsDown = false;
 
 
@@ -122,6 +124,8 @@ public class Meet2TeleopV2 extends OpMode {
         //   -> set it to START_POSE
         localizer = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
         if (!Double.isNaN(PoseHandoff.x)) {
+            handoffStatus = String.format("GOT AUTON POSE: %.1f, %.1f, %.0f deg",
+                    PoseHandoff.x, PoseHandoff.y, Math.toDegrees(PoseHandoff.headingRad));
             localizer.setPose(new Pose(PoseHandoff.x, PoseHandoff.y, PoseHandoff.headingRad));
             PoseHandoff.x = PoseHandoff.y = PoseHandoff.headingRad = Double.NaN;
         } else {
@@ -160,6 +164,7 @@ public class Meet2TeleopV2 extends OpMode {
         setFlower(FLOWER_UP_POS);
         stopperServo.setPosition(STOPPER_CLOSED_POS);
 
+        telemetry.addLine(handoffStatus);
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
     }
@@ -178,8 +183,8 @@ public class Meet2TeleopV2 extends OpMode {
         localizer.update();
         Pose pose = localizer.state().pose();
         double heading = pose.heading() - Math.toRadians(DRIVER_FORWARD_DEG);
-        // TODO 4 (pose handoff): if the reset button is pressed (e.g. SHARE), set the localizer to RESET_POSE.
-        if (gamepad1.share) localizer.setPose(RESET_POSE);
+        // when you click the share button, the heading will reset
+        if (gamepad1.share) localizer.setPose(new Pose(pose.x(), pose.y(), Math.toRadians(DRIVER_FORWARD_DEG)));
         double fieldX = x * Math.cos(-heading) - y * Math.sin(-heading);
         double fieldY = x * Math.sin(-heading) + y * Math.cos(-heading);
         x = fieldX * 1.1;   // strafe correction goes AFTER the rotation (it fixes the robot's sideways motion)
@@ -276,7 +281,12 @@ public class Meet2TeleopV2 extends OpMode {
         wasReady = ready;
 
 
-        // TODO 3/7: telemetry for x, y, heading, which basket, and the aim error, so you can check them.
+        String quadrant = (pose.y() < FIELD_CENTER ? "BOTTOM" : "TOP") + "-" + (pose.x() < FIELD_CENTER ? "LEFT" : "RIGHT");
+        telemetry.addLine(handoffStatus);
+        telemetry.addData("x, y", "%.1f, %.1f", pose.x(), pose.y());
+        telemetry.addData("heading (deg)", "%.1f", Math.toDegrees(pose.heading()));
+        telemetry.addData("quadrant", quadrant);
+        telemetry.addData("aim error (deg)", "%.1f %s", errorDeg, aimed ? "AIMED" : "");
         telemetry.addData("Shooter speed", shooterSpeed());
         telemetry.addData("Shooter L Vel", shooterLeft.getVelocity());
         telemetry.addData("Shooter R Vel", shooterRight.getVelocity());
