@@ -233,9 +233,7 @@ public class Meet2Auton extends LinearOpMode {
             telemetry.addData("shooter speed", shooterSpeed());
 
             // save the pose every loop so teleop can pick it up (PoseHandoff)
-            PoseHandoff.x = follower.pose().x();
-            PoseHandoff.y = follower.pose().y();
-            PoseHandoff.headingRad = follower.pose().heading();
+            PoseHandoff.save(follower.pose());
 
             if (follower.currentPath() != null) {
                 telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
