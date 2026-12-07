@@ -17,13 +17,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 
 /*
- * Meet2TeleopV3a = Meet2TeleopV3 + transfer BRAKE + 1 s cooldown (MIN_CLOSED_MS) + fire only at >= target-30
- *                  + CSV logging to /sdcard/FIRST/logs (compare against Meet2TeleopV3b = control).
+ * Meet2TeleopV3a = Meet2TeleopV3 + CSV logging only (the control for testing V3b). Logs: /sdcard/FIRST/logs
  * Meet2TeleopV2 = Meet2Teleop + (to do) POSE HANDOFF from auton + (to do) ODOMETRY AUTO-AIM.
- * The code below still works exactly like Meet2Teleop. The TODOs are the plan, in order:
- *   POSE HANDOFF: TODO 1-4   (do these first: auto-aim needs to know where the robot is)
- *   AUTO-AIM:     TODO 5-8
- * Hints + solutions for each TODO: see the "Odometry Auto-Aim" explainer page.
+ * The code below still works exactly like Meet2Teleop.
  * Run Meet2AutonV2 (not Meet2Auton) before this: it's the auton that saves the pose.
  */
 @TeleOp(name = "Meet2TeleopV3a", group = "Teleop")
@@ -41,9 +37,8 @@ public class Meet2TeleopV3a extends OpMode {
 
     private static final double STOPPER_CLOSED_POS = 0.7;
     private static final double STOPPER_OPEN_POS   = 0.0;
-    // shoot only once the flywheel is at least this close BELOW target (above target is fine).
-    // Was +/-100, which let balls 2-3 go out at ~1500 while the flywheel was still recovering.
-    private static final double READY_BELOW = 30;
+    // how close to the target speed we can shoot at
+    private static final double VELOCITY_TOLERANCE = 100;
     // how long it must stay at speed before we shoot
     private static final double STEADY_MS = 150;
     // when the stopper opens, run the transfer backwards this long to free the ball, then feed.
@@ -52,9 +47,8 @@ public class Meet2TeleopV3a extends OpMode {
     // after the back-off, feed forward this long = one ball, then the stopper closes no matter what.
     // 2+ balls per shot: lower it. Ball doesn't leave: raise it.
     private static final double FEED_MS = 100;
-    // cooldown: stay closed at least this long between shots (stopper swings back + flywheel recovers).
-    // ponytail: fixed wait instead of smarter tracking. Faster shooting: lower it. Weak 2nd/3rd shot: raise it.
-    private static final double MIN_CLOSED_MS = 1000;
+    // stay closed at least this long between shots (servo needs time to swing back in front of the next ball)
+    private static final double MIN_CLOSED_MS = 300;
 
     private static final boolean SWAP_BACK_MOTORS = false;
     // the Pedro heading that points away from the drivers. use this when auton hands off pose
@@ -154,10 +148,6 @@ public class Meet2TeleopV3a extends OpMode {
         shooterRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooterLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         shooterRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        // BRAKE so the transfer stops dead when a feed ends; FLOAT keeps coasting and pushes a 2nd ball past the closing stopper
-        transferLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        transferRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
 
         setFlower(FLOWER_UP_POS);
@@ -308,9 +298,10 @@ public class Meet2TeleopV3a extends OpMode {
         return (shooterLeft.getVelocity() + shooterRight.getVelocity()) / 2.0;
     }
 
-    // This function returns true once the speed has stayed above (target - READY_BELOW) for STEADY_MS.
+    // This function returns true once the speed has stayed close to the target for STEADY_MS.
     private boolean shooterReady() {
-        if (shooterSpeed() < TARGET_SHOOTER_VELOCITY - READY_BELOW) {
+        double error = Math.abs(shooterSpeed() - TARGET_SHOOTER_VELOCITY);
+        if (error > VELOCITY_TOLERANCE) {
             steadyTimer.reset();   // not steady yet: start counting again
         }
         return steadyTimer.milliseconds() >= STEADY_MS;

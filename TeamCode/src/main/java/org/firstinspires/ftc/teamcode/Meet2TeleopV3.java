@@ -18,11 +18,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /*
  * Meet2TeleopV3 = Meet2TeleopV2 with simpler shooting code (one timer: see "One shot is one timeline").
- * Meet2TeleopV2 = Meet2Teleop + (to do) POSE HANDOFF from auton + (to do) ODOMETRY AUTO-AIM.
- * The code below still works exactly like Meet2Teleop. The TODOs are the plan, in order:
- *   POSE HANDOFF: TODO 1-4   (do these first: auto-aim needs to know where the robot is)
- *   AUTO-AIM:     TODO 5-8
- * Hints + solutions for each TODO: see the "Odometry Auto-Aim" explainer page.
+ * includes pose handoff and auto align using odometry
  * Run Meet2AutonV2 (not Meet2Auton) before this: it's the auton that saves the pose.
  */
 @TeleOp(name = "Meet2TeleopV3", group = "Teleop")
