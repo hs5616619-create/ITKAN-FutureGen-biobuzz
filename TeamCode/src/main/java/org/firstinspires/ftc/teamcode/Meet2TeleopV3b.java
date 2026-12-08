@@ -17,7 +17,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 
 /*
- * Meet2TeleopV3b = Meet2TeleopV3 + transfer BRAKE + 1 s cooldown (MIN_CLOSED_MS) + fire only at >= target-30
+ * Meet2TeleopV3b = Meet2TeleopV3 + transfer BRAKE + 1 s cooldown (MIN_CLOSED_MS) + fire only at 1570-1650
+ *                 + gentle staging push between shots (STAGE_POWER)
  *                  + CSV logging to /sdcard/FIRST/logs (compare against Meet2TeleopV3a = control).
  * Meet2TeleopV2 = Meet2Teleop + (to do) POSE HANDOFF from auton + (to do) ODOMETRY AUTO-AIM.
  * Run Meet2AutonV2 (not Meet2Auton) before this: it's the auton that saves the pose.
@@ -40,6 +41,12 @@ public class Meet2TeleopV3b extends OpMode {
     // shoot only once the flywheel is at least this close BELOW target (above target is fine).
     // Was +/-100, which let balls 2-3 go out at ~1500 while the flywheel was still recovering.
     private static final double READY_BELOW = 30;
+    // ...and no more than this ABOVE target. Overshooting flywheel (logs: one shot at 1790) = long shot. Fires 1570-1650.
+    private static final double READY_ABOVE = 50;
+    // while R2 is held and the stopper is closed, push the next ball gently up to the stopper so it's ready.
+    // Without this the last ball crept forward a little each shot and took ~6 tries (8 s) to go out.
+    // TUNE: ball pushes past the CLOSED stopper = lower it; 0 = off (old behavior).
+    private static final double STAGE_POWER = -0.3;   // same direction as TRANSFER_POWER
     // how long it must stay at speed before we shoot
     private static final double STEADY_MS = 150;
     // when the stopper opens, run the transfer backwards this long to free the ball, then feed.
@@ -253,6 +260,8 @@ public class Meet2TeleopV3b extends OpMode {
             setTransfer(BACKOFF_POWER);
         } else if (feeding || gamepad1.left_trigger > 0.1) {
             setTransfer(TRANSFER_POWER);
+        } else if (r2) {
+            setTransfer(STAGE_POWER);   // stopper closed: line up the next ball
         } else {
             setTransfer(0);
         }
@@ -305,9 +314,10 @@ public class Meet2TeleopV3b extends OpMode {
         return (shooterLeft.getVelocity() + shooterRight.getVelocity()) / 2.0;
     }
 
-    // This function returns true once the speed has stayed above (target - READY_BELOW) for STEADY_MS.
+    // True once the speed has stayed between target - READY_BELOW and target + READY_ABOVE for STEADY_MS.
     private boolean shooterReady() {
-        if (shooterSpeed() < TARGET_SHOOTER_VELOCITY - READY_BELOW) {
+        double speed = shooterSpeed();
+        if (speed < TARGET_SHOOTER_VELOCITY - READY_BELOW || speed > TARGET_SHOOTER_VELOCITY + READY_ABOVE) {
             steadyTimer.reset();   // not steady yet: start counting again
         }
         return steadyTimer.milliseconds() >= STEADY_MS;
