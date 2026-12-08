@@ -30,7 +30,7 @@ public class Meet2TeleopV3b extends OpMode {
     private static final double REVERSE_POWER  = 1.0;
 
 
-    private static final double TARGET_SHOOTER_VELOCITY = 1600.0; // Ticks per second
+    private static final double TARGET_SHOOTER_VELOCITY = 1500.0; // Ticks per second
 
 
     private static final double FLOWER_UP_POS   = 1.0;
