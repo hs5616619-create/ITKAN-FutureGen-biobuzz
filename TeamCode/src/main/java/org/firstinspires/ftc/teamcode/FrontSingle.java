@@ -72,7 +72,7 @@ public class FrontSingle extends LinearOpMode {
     private final Pose point3 = poseFactory.of(13.0652, 82.0109, 0);
     private final Pose point3Control1 = poseFactory.of(18.8472, 38.6611, 0);
     private final Pose point4Start = poseFactory.of(13.0652, 82.0109, 0);
-    private final Pose point4 = poseFactory.of(12.8414, 97.2518, 0);
+    private final Pose point4 = poseFactory.of(12.8414, 101.2518, 0);
 
     // Autonomous routine
     public Command autoRoutine() {

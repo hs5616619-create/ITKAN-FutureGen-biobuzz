@@ -61,7 +61,6 @@ public class FullFrontTest extends LinearOpMode {
     private final ElapsedTime steadyTimer = new ElapsedTime();
 
 
-
     private Follower follower;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
@@ -153,17 +152,39 @@ public class FullFrontTest extends LinearOpMode {
         );
     }
 
+
     Command shootFor(double ms) {
         return sequential(
-                instant(() -> setShooterVelocity(TARGET_SHOOTER_VELOCITY)),
+                instant(() -> setShooterVelocity(
+                        TARGET_SHOOTER_VELOCITY)),
+
                 instant(() -> steadyTimer.reset()),
-                race(waitUntil(() -> shooterReady()), waitMs(SPINUP_TIMEOUT_MS)),
-                instant(() -> stopperServo.setPosition(STOPPER_OPEN_POS)),
+
+                waitUntil(() -> shooterReady()),
+
+                instant(() ->
+                        stopperServo.setPosition(STOPPER_OPEN_POS)),
+
                 intakeFor(ms),
-                instant(() -> stopperServo.setPosition(STOPPER_CLOSED_POS)),
+
+                instant(() ->
+                        stopperServo.setPosition(STOPPER_CLOSED_POS)),
+
                 instant(() -> setShooterPower(0))
         );
     }
+
+    //Command shootFor(double ms) {
+        //return sequential(
+                //instant(() -> setShooterVelocity(TARGET_SHOOTER_VELOCITY)),
+                //instant(() -> steadyTimer.reset()),
+                //race(waitUntil(() -> shooterReady()), waitMs(SPINUP_TIMEOUT_MS)),
+                //instant(() -> stopperServo.setPosition(STOPPER_OPEN_POS)),
+                //intakeFor(ms),
+                //instant(() -> stopperServo.setPosition(STOPPER_CLOSED_POS)),
+                //instant(() -> setShooterPower(0))
+        //);
+   // }
     private void setFlower(double position) {
         flowerServo1.setPosition(position);
         flowerServo2.setPosition(position);
@@ -188,20 +209,41 @@ public class FullFrontTest extends LinearOpMode {
     }
 
     // True only once the speed has stayed close to the target for STEADY_MS.
+
+
     private boolean shooterReady() {
-        double error = Math.abs(shooterSpeed() - TARGET_SHOOTER_VELOCITY);
-        if (error > VELOCITY_TOLERANCE) {
+        double leftVelocity = shooterLeft.getVelocity();
+        double rightVelocity = shooterRight.getVelocity();
+
+        boolean leftReady =
+                Math.abs(leftVelocity - TARGET_SHOOTER_VELOCITY)
+                        <= VELOCITY_TOLERANCE;
+
+        boolean rightReady =
+                Math.abs(rightVelocity - TARGET_SHOOTER_VELOCITY)
+                        <= VELOCITY_TOLERANCE;
+
+        if (!leftReady || !rightReady) {
             steadyTimer.reset();
+            return false;
         }
+
         return steadyTimer.milliseconds() >= STEADY_MS;
     }
+    //private boolean shooterReady() {
+        //double error = Math.abs(shooterSpeed() - TARGET_SHOOTER_VELOCITY);
+        //if (error > VELOCITY_TOLERANCE) {
+        //    steadyTimer.reset();
+        //}
+        //return steadyTimer.milliseconds() >= STEADY_MS;
+    //}
 
 
     @Override
     public void runOpMode() {
         Scheduler.reset();
         follower = Constants.create(hardwareMap);   // sets up the 4 drive motors and the Pinpoint
-        follower.setPose(shoot);
+        follower.setPose(start);
         follower.update();
 
         transferLeft  = hardwareMap.get(DcMotor.class, "tl");

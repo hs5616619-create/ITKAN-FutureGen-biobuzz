@@ -68,7 +68,7 @@ public class BackShoot extends LinearOpMode {
     private final Pose shootStart = poseFactory.of(60, 120, 270);
     private final Pose shoot = poseFactory.of(60, 119, 270);
     private final Pose point3Start = poseFactory.of(60, 119, 270);
-    private final Pose point3 = poseFactory.of(17.5387, 128.1761, 180);
+    private final Pose point3 = poseFactory.of(15.5387, 122.1761, 180);
     private final Pose point3Control1 = poseFactory.of(30.5038, 108.1794, 0);
     private final Pose point4Start = poseFactory.of(17.5387, 128.1761, 180);
     private final Pose point4 = poseFactory.of(17.7607, 110.5797, 180);
