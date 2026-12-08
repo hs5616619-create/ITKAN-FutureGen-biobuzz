@@ -21,19 +21,25 @@ import java.util.Locale;
 public class CsvLog {
     private final PrintWriter out;
     private final ElapsedTime timer = new ElapsedTime();
+    public final String status;   // file path, or why it failed. Show it on telemetry at INIT.
 
     public CsvLog(String name, String header) {
         PrintWriter w = null;
+        String st;
         try {
             File dir = new File(AppUtil.ROOT_FOLDER, "logs");
             dir.mkdirs();
             String stamp = new SimpleDateFormat("MMdd_HHmmss", Locale.US).format(new Date());
-            w = new PrintWriter(new FileWriter(new File(dir, name + "_" + stamp + ".csv")));
+            File f = new File(dir, name + "_" + stamp + ".csv");
+            w = new PrintWriter(new FileWriter(f));
             w.println("ms," + header);
+            st = f.getAbsolutePath();
         } catch (IOException e) {
             RobotLog.ee("CsvLog", e, "couldn't open log file");   // robot keeps running, just no log
+            st = "FAILED: " + e.getMessage();
         }
         out = w;
+        status = st;
     }
 
     public void row(Object... values) {

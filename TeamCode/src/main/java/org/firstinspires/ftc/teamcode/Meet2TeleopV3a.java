@@ -155,6 +155,7 @@ public class Meet2TeleopV3a extends OpMode {
 
         telemetry.addLine(handoffStatus);
         log = new CsvLog("teleop_v3a", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,ready,r2,shooting,shotStarted,shotMs,stopperUp,transferPower,battery");
+        telemetry.addData("Log", log.status);
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
     }

@@ -23,6 +23,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  *
  * Write down for each test: how many balls scored, and the speeds on the screen.
  * "Speed when opened" low on later balls = the flywheel hadn't recovered.
+ * Also logs every loop to /sdcard/FIRST/logs/shoottest_<date>.csv (see CsvLog).
  */
 @TeleOp(name = "AutonShootTest", group = "Test")
 public class AutonShootTest extends LinearOpMode {
@@ -43,6 +44,7 @@ public class AutonShootTest extends LinearOpMode {
     private DcMotorEx shooterLeft, shooterRight;
     private Servo stopperServo;
     private final ElapsedTime steadyTimer = new ElapsedTime();
+    private CsvLog log;
 
     // results of the last test, shown on the screen
     private String lastTest = "none yet";
@@ -74,6 +76,10 @@ public class AutonShootTest extends LinearOpMode {
         stopperServo.setPosition(STOPPER_CLOSED_POS);
         flower1.setPosition(1.0);   // flower bar up, same as auton
         flower2.setPosition(1.0);
+
+        log = new CsvLog("shoottest", "test,target,speedL,speedR,speed,stopperPos,transferPower,battery");
+
+        telemetry.addData("Log", log.status);
 
         telemetry.addLine("Ready. Press START, then a test button.");
         telemetry.update();
@@ -125,6 +131,7 @@ public class AutonShootTest extends LinearOpMode {
         }
         setTransfer(0);
         setShooterPower(0);
+        log.close();
     }
 
     // Tests A, B, C: spin up, open, feed for ms at this power, close. (PedroV3's shootFor.)
@@ -171,6 +178,9 @@ public class AutonShootTest extends LinearOpMode {
     }
 
     private void showStatus() {
+        double vL = shooterLeft.getVelocity(), vR = shooterRight.getVelocity();
+        log.row(lastTest, target, vL, vR, (vL + vR) / 2.0, stopperServo.getPosition(),
+                transferLeft.getPower(), hardwareMap.voltageSensor.iterator().next().getVoltage());
         telemetry.addLine("X=A 1.5s | O=B 3s | []=C slow | /\\=D pulses");
         telemetry.addData("Target speed", "%.0f   (D-pad UP/DOWN)", target);
         telemetry.addData("Pulse FEED_MS (D)", "%.0f   (D-pad LEFT/RIGHT)", feedMs);

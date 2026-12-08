@@ -33,7 +33,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * Instead of guessing numbers, drive the robot there by hand and read the pose off telemetry:
  *   1. Place the robot at the start spot. Run THIS auton, press STOP once it's in front of the flower
  *      (at flowerDown1 / flowerDown2, after the bar lowers).
- *   2. INIT a teleop that takes the pose handoff (Meet2TeleopV2 / V3 / V3a / V3b). INIT it only ONCE:
+ *   2. INIT a teleop that takes the pose handoff (use Meet2TeleopV3a). INIT it only ONCE:
  *      the top telemetry line must say "GOT AUTON POSE", not "NO AUTON POSE".
  *   3. Drive into the flower by hand: CENTERED on it, and only as deep as it goes WITHOUT pushing.
  *      Read "x, y" and "heading (deg)" from telemetry.
