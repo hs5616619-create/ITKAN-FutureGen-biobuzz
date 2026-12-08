@@ -31,7 +31,7 @@ public class FrontSingleShootingChanges extends LinearOpMode {
     private static final double TRANSFER_POWER = -1.0;   // pulls pollen in (same as HamzaTeli's L2)
     private static final double INTAKE_MS = 1500;        // TUNE: how long intakeFor() runs at a flower
 
-    private static final double TARGET_SHOOTER_VELOCITY = 1600; // encoder ticks per second
+    private double target = 1500;   // encoder ticks per second. TUNE during INIT: D-pad UP/DOWN +/-25
     private static final double VELOCITY_TOLERANCE = 100;         // same as HamzaTeli2
     private static final double STEADY_MS = 150;                  // same as HamzaTeli2
     private static final double SPINUP_TIMEOUT_MS = 2000;         // shoot anyway if never steady
@@ -59,6 +59,7 @@ public class FrontSingleShootingChanges extends LinearOpMode {
     private Servo flowerServo1, flowerServo2;
     private Servo stopperServo;
     private final ElapsedTime steadyTimer = new ElapsedTime();
+    private CsvLog log;
 
     private Follower follower;
 
@@ -118,14 +119,14 @@ public class FrontSingleShootingChanges extends LinearOpMode {
     private static final double BALL_TIMEOUT_MS = 1500;  // fire anyway if it never gets steady (don't stall auton)
     private static final double BACKOFF_MS      = 150;   // stopper open, back the ball off it so it can swing
     private static final double BACKOFF_POWER   = 0.3;   // opposite of TRANSFER_POWER
-    private static final double FEED_MS         = 100;   // one ball. 2 balls at once: lower. Ball stays: raise.
+    private double feedMs = 70;     // one ball. 2 balls at once: lower. Ball stays: raise. TUNE during INIT: D-pad L/R +/-10
     private static final double COOLDOWN_MS     = 500;   // stopper closed; the speed dip shows up ~0.4 s after a shot
-    private static final double STAGE_POWER     = -0.3;  // gentle push of the next ball to the closed stopper. 0 = off.
+    private double stagePower = -0.15; // gentle push of the next ball to the closed stopper. 0 = off. TUNE during INIT: SQUARE cycles
                                                          // TUNE: ball pushes past the CLOSED stopper = lower it
 
     Command shootBalls() {
         Command[] steps = new Command[BALLS + 2];
-        steps[0] = instant(() -> setShooterVelocity(TARGET_SHOOTER_VELOCITY));
+        steps[0] = instant(() -> setShooterVelocity(target));
         for (int i = 0; i < BALLS; i++) steps[i + 1] = shootOne();
         steps[BALLS + 1] = instant(() -> { setTransfer(0); setShooterPower(0); });
         return sequential(steps);
@@ -133,13 +134,13 @@ public class FrontSingleShootingChanges extends LinearOpMode {
 
     Command shootOne() {
         return sequential(
-                instant(() -> { setTransfer(STAGE_POWER); steadyTimer.reset(); }),
+                instant(() -> { setTransfer(stagePower); steadyTimer.reset(); }),
                 race(waitUntil(() -> shooterReady()), waitMs(BALL_TIMEOUT_MS)),
                 instant(() -> { stopperServo.setPosition(STOPPER_OPEN_POS); setTransfer(BACKOFF_POWER); }),
                 waitMs(BACKOFF_MS),
                 instant(() -> setTransfer(TRANSFER_POWER)),
-                waitMs(FEED_MS),
-                instant(() -> { stopperServo.setPosition(STOPPER_CLOSED_POS); setTransfer(STAGE_POWER); }),
+                waitMs(feedMs),
+                instant(() -> { stopperServo.setPosition(STOPPER_CLOSED_POS); setTransfer(stagePower); }),
                 waitMs(COOLDOWN_MS)
         );
     }
@@ -147,7 +148,7 @@ public class FrontSingleShootingChanges extends LinearOpMode {
     // True once the speed has stayed between target - READY_BELOW and target + READY_ABOVE for STEADY_MS.
     private boolean shooterReady() {
         double speed = shooterSpeed();
-        if (speed < TARGET_SHOOTER_VELOCITY - READY_BELOW || speed > TARGET_SHOOTER_VELOCITY + READY_ABOVE) {
+        if (speed < target - READY_BELOW || speed > target + READY_ABOVE) {
             steadyTimer.reset();
         }
         return steadyTimer.milliseconds() >= STEADY_MS;
@@ -215,6 +216,25 @@ public class FrontSingleShootingChanges extends LinearOpMode {
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
 
+        log = new CsvLog("auto_frontsingle_sc", "x,y,speedL,speedR,speed,stopperPos,transferPower,battery,target,feedMs,stagePower");
+        telemetry.addData("Log", log.status);
+        telemetry.update();
+        // INIT tuning: set these before pressing START (the routine is built after START, so it uses them).
+        boolean lastUp = false, lastDown = false, lastLeft = false, lastRight = false, lastSquare = false;
+        while (!isStarted() && !isStopRequested()) {
+            if (gamepad1.dpad_up && !lastUp)       target += 25;
+            if (gamepad1.dpad_down && !lastDown)   target -= 25;
+            if (gamepad1.dpad_right && !lastRight) feedMs += 10;
+            if (gamepad1.dpad_left && !lastLeft)   feedMs = Math.max(20, feedMs - 10);
+            if (gamepad1.square && !lastSquare)    stagePower = stagePower <= -0.29 ? 0 : Math.round((stagePower - 0.1) * 10) / 10.0;
+            lastUp = gamepad1.dpad_up; lastDown = gamepad1.dpad_down; lastLeft = gamepad1.dpad_left;
+            lastRight = gamepad1.dpad_right; lastSquare = gamepad1.square;
+            telemetry.addData("Log", log.status);
+            telemetry.addData("Flywheel target (D-pad U/D)", "%.0f", target);
+            telemetry.addData("FEED_MS (D-pad L/R)", "%.0f", feedMs);
+            telemetry.addData("STAGE_POWER (SQUARE)", "%.2f", stagePower);
+            telemetry.update();
+        }
         waitForStart();
         schedule(autoRoutine());
 
@@ -228,6 +248,9 @@ public class FrontSingleShootingChanges extends LinearOpMode {
             telemetry.addData("shooter speed", shooterSpeed());
 
             // save the pose every loop so teleop can pick it up (even if auton is stopped early)
+            double vL = shooterLeft.getVelocity(), vR = shooterRight.getVelocity();
+            log.row(follower.pose().x(), follower.pose().y(), vL, vR, (vL + vR) / 2.0, stopperServo.getPosition(),
+                    transferLeft.getPower(), hardwareMap.voltageSensor.iterator().next().getVoltage(), target, feedMs, stagePower);
             PoseHandoff.save(follower.pose());   // skips the (0,0,0) read you can get when auton is stopped
 
             if (follower.currentPath() != null) {
@@ -239,6 +262,7 @@ public class FrontSingleShootingChanges extends LinearOpMode {
         }
         setTransfer(0);
         setShooterPower(0);
+        log.close();
     }
 
     public Path path1() {
