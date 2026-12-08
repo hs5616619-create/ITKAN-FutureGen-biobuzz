@@ -172,9 +172,9 @@ public class IFGAShootingChanges extends LinearOpMode {
     private static final double BALL_TIMEOUT_MS = 1500;  // fire anyway if it never gets steady (don't stall auton)
     private static final double BACKOFF_MS      = 150;   // stopper open, back the ball off it so it can swing
     private static final double BACKOFF_POWER   = 0.3;   // opposite of TRANSFER_POWER
-    private double feedMs = 70;     // one ball. 2 balls at once: lower. Ball stays: raise. TUNE during INIT: D-pad L/R +/-10
+    private double feedMs = 100;    // one ball. 2 balls at once: lower. Ball stays: raise. TUNE during INIT: D-pad L/R +/-10
     private static final double COOLDOWN_MS     = 500;   // stopper closed; the speed dip shows up ~0.4 s after a shot
-    private double stagePower = -0.15; // gentle push of the next ball to the closed stopper. 0 = off. TUNE during INIT: SQUARE cycles
+    private double stagePower = -0.3;  // gentle push of the next ball to the closed stopper. 0 = off. TUNE during INIT: SQUARE cycles
                                                          // TUNE: ball pushes past the CLOSED stopper = lower it
 
     Command shootBalls() {
