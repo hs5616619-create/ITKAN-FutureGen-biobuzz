@@ -14,8 +14,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /*
- * Writes one CSV row per loop to /sdcard/FIRST/logs/<name>_<MMdd_HHmmss>.csv on the Control Hub.
- * Get the files off the hub:  adb pull /sdcard/FIRST/logs
+ * Writes one CSV row per loop to /sdcard/logs/<name>_<MMdd_HHmmss>.csv on the Control Hub.
+ * Get the files off the hub:  adb pull /sdcard/logs
  * First column is ms since the OpMode started. Open in Excel / Google Sheets / send it to Claude.
  */
 public class CsvLog {

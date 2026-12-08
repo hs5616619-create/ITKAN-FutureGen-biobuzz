@@ -232,9 +232,7 @@ public class pedroFull extends LinearOpMode {
             telemetry.addData("shooter speed", shooterSpeed());
 
             // save the pose every loop so teleop can pick it up (PoseHandoff)
-            PoseHandoff.x = follower.pose().x();
-            PoseHandoff.y = follower.pose().y();
-            PoseHandoff.headingRad = follower.pose().heading();
+            PoseHandoff.save(follower.pose());   // skips the (0,0,0) read you can get when auton is stopped
 
             if (follower.currentPath() != null) {
                 telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
