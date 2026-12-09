@@ -139,13 +139,16 @@ public class FrontSingleShootingChangesYusuf extends LinearOpMode {
 
     Command shootOne() {
         return sequential(
-                instant(() -> { setTransfer(stagePower); steadyTimer.reset(); }),
+                instant(() -> setTransfer(stagePower)),
+                instant(() -> steadyTimer.reset()),
                 race(waitUntil(() -> shooterReady()), waitMs(BALL_TIMEOUT_MS)),
-                instant(() -> { stopperServo.setPosition(STOPPER_OPEN_POS); setTransfer(BACKOFF_POWER); }),
+                instant(() -> stopperServo.setPosition(STOPPER_OPEN_POS)),
+                instant(() -> setTransfer(BACKOFF_POWER)),
                 waitMs(BACKOFF_MS),
                 instant(() -> setTransfer(TRANSFER_POWER)),
                 waitMs(feedMs),
-                instant(() -> { stopperServo.setPosition(STOPPER_CLOSED_POS); setTransfer(stagePower); }),
+                instant(() -> stopperServo.setPosition(STOPPER_CLOSED_POS)),
+                instant(() -> setTransfer(stagePower)),
                 waitMs(COOLDOWN_MS)
         );
     }

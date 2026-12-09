@@ -166,7 +166,6 @@ public class IFGAShootingChanges extends LinearOpMode {
     // ---- ONE BALL AT A TIME (same idea as Meet2TeleopV3b) ----
     // The old shooting dumped all balls in 1.5 s: balls 2-3 left while the flywheel was still slowed down by ball 1.
     // Now each ball waits until the flywheel is 1570-1650 and steady, then gets its own short feed.
-    private static final int    BALLS           = 3;     // shots per shootBalls(); an empty extra shot just costs ~1 s
     private static final double READY_BELOW     = 30;    // fire only at >= target - 30
     private static final double READY_ABOVE     = 50;    //       and <= target + 50
     private static final double BALL_TIMEOUT_MS = 1500;  // fire anyway if it never gets steady (don't stall auton)
@@ -178,22 +177,28 @@ public class IFGAShootingChanges extends LinearOpMode {
                                                          // TUNE: ball pushes past the CLOSED stopper = lower it
 
     Command shootBalls() {
-        Command[] steps = new Command[BALLS + 2];
-        steps[0] = instant(() -> setShooterVelocity(target));
-        for (int i = 0; i < BALLS; i++) steps[i + 1] = shootOne();
-        steps[BALLS + 1] = instant(() -> { setTransfer(0); setShooterPower(0); });
-        return sequential(steps);
+        return sequential(
+                instant(() -> setShooterVelocity(target)),
+                shootOne(),
+                shootOne(),
+                shootOne(),
+                instant(() -> setTransfer(0)),
+                instant(() -> setShooterPower(0))
+        );
     }
 
     Command shootOne() {
         return sequential(
-                instant(() -> { setTransfer(stagePower); steadyTimer.reset(); }),
+                instant(() -> setTransfer(stagePower)),
+                instant(() -> steadyTimer.reset()),
                 race(waitUntil(() -> shooterReady()), waitMs(BALL_TIMEOUT_MS)),
-                instant(() -> { stopperServo.setPosition(STOPPER_OPEN_POS); setTransfer(BACKOFF_POWER); }),
+                instant(() -> stopperServo.setPosition(STOPPER_OPEN_POS)),
+                instant(() -> setTransfer(BACKOFF_POWER)),
                 waitMs(BACKOFF_MS),
                 instant(() -> setTransfer(TRANSFER_POWER)),
                 waitMs(feedMs),
-                instant(() -> { stopperServo.setPosition(STOPPER_CLOSED_POS); setTransfer(stagePower); }),
+                instant(() -> stopperServo.setPosition(STOPPER_CLOSED_POS)),
+                instant(() -> setTransfer(stagePower)),
                 waitMs(COOLDOWN_MS)
         );
     }
