@@ -194,19 +194,25 @@ public class Meet2TeleopV4 extends OpMode {
         backRight.setPower((y + x - rx) / denominator);
 
         // ---- shooting ----
-        if (gamepad1.right_bumper) setShooterPower(-1.0);   // R1: reverse to clear a jam
+
+        // either the driver is pressing right bumper to reverse the shooter and clear a jam, or the shooter is trying to maintain target velocity
+        if (gamepad1.right_bumper) setShooterPower(-1.0);
         else setShooterVelocity(targetVelocity);
 
+        // tuning for target velocity
         if (gamepad1.dpad_up && !lastDpadUp) targetVelocity += 25;
         if (gamepad1.dpad_down && !lastDpadDown) targetVelocity -= 25;
         lastDpadUp = gamepad1.dpad_up;
         lastDpadDown = gamepad1.dpad_down;
 
-        boolean ready = !gamepad1.right_bumper && shooterReady();   // every loop, so the steady timer stays accurate
+        // ready = not holding right bumper (reverse) and shooterReady (shooter has stayed at target velocity for steadyMs)
+        boolean ready = !gamepad1.right_bumper && shooterReady();
         boolean r2 = gamepad1.right_trigger > 0.1;
 
-        // one shot: 0 -> FEED_MS stopper open + feeding, then minClosedMs stopper closed.
-        // Letting go of R2 mid-shot still finishes that ball.
+        // t = how long ago the current shot started.
+        // the first FEED_MS of a shot, the stopper is open and the transfer pushes a ball out
+        // then, the stopper is closed for minClosedMs
+        // After that the shot is over, and a new one can start.
         double t = shotTimer.milliseconds();
         boolean feeding = shooting && t < FEED_MS;
         if (feeding) steadyTimer.reset();   // a ball is going through: not steady until it's gone
@@ -216,8 +222,8 @@ public class Meet2TeleopV4 extends OpMode {
         if (!shooting && r2 && ready) {
             shooting = true;
             shotTimer.reset();
-            lastShotSpeed = shooterSpeed();
-            shotStarted = true;
+            lastShotSpeed = shooterSpeed(); // used for telemetry only
+            shotStarted = true; // used for the log only
         }
         stopperServo.setPosition(feeding ? STOPPER_OPEN_POS : STOPPER_CLOSED_POS);
 
