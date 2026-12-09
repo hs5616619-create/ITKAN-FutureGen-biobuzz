@@ -33,7 +33,9 @@ public class FrontSingleShootingChangesYusuf extends LinearOpMode {
 
     private double target = 1500;   // encoder ticks per second. TUNE during INIT: D-pad UP/DOWN +/-25
     private static final double VELOCITY_TOLERANCE = 100;         // same as HamzaTeli2
-    private static final double STEADY_MS = 150;                  // same as HamzaTeli2
+    // must stay at speed this long before a ball goes. Was 150: the flywheel passed through the speed range
+    // that fast while still speeding up, so ball 1 went out early.
+    private static final double STEADY_MS = 400;
     private static final double SPINUP_TIMEOUT_MS = 2000;         // shoot anyway if never steady
     // Pedro says a path is done when it's CLOSE, but the robot can still be turning a few degrees.
     // Wait this long at each shooting spot before shooting. TUNE: 0 = old behavior.
@@ -78,6 +80,7 @@ public class FrontSingleShootingChangesYusuf extends LinearOpMode {
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
+                instant(() -> setShooterVelocity(target)),   // spin up while driving, so the speed has settled before the first ball
                 follow(follower, path1()),
                 follow(follower, shoot()),
                 waitMs(SETTLE_MS),   // let the robot stop turning before shooting
@@ -124,17 +127,15 @@ public class FrontSingleShootingChangesYusuf extends LinearOpMode {
     // TUNE: ball pushes past the CLOSED stopper = lower it
 
     Command shootBalls() {
-        return sequential(instant(() -> setShooterVelocity(target)),
-                            shootOne(),
-                            waitMs(300),
-                            shootOne(),
-                            waitMs(300),
-                            shootOne(),
-                            waitMs(300),
-                            shootOne(),
-                            instant(() -> setTransfer(0)),
+        return sequential(
+                instant(() -> setShooterVelocity(target)),
+                shootOne(),
+                shootOne(),
+                shootOne(),
+                shootOne(),
+                instant(() -> setTransfer(0)),
                 instant(() -> setShooterPower(0))
-                            );
+        );
     }
 
     Command shootOne() {
@@ -224,7 +225,7 @@ public class FrontSingleShootingChangesYusuf extends LinearOpMode {
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
 
-        log = new CsvLog("auto_frontsingle_sc", "x,y,speedL,speedR,speed,stopperPos,transferPower,battery,target,feedMs,stagePower");
+        log = new CsvLog("auto_frontsingle_sc_yusuf", "x,y,speedL,speedR,speed,stopperPos,transferPower,battery,target,feedMs,stagePower");
         telemetry.addData("Log", log.status);
         telemetry.update();
         // INIT tuning: set these before pressing START (the routine is built after START, so it uses them).

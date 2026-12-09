@@ -13,16 +13,18 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /*
- * Meet2TeleopV4c = Meet2TeleopV4a with a shorter wait between shots (MIN_CLOSED_MS 1000 -> 500).
- *   Hold R2: wait until the flywheel is steady at speed -> open stopper + feed FEED_MS -> close -> wait MIN_CLOSED_MS -> repeat.
+ * Meet2TeleopV4c = Meet2TeleopV4a with a shorter wait between shots (1000 -> 500 ms).
+ *   Hold R2: wait until the flywheel is steady at speed -> open stopper + feed FEED_MS -> close -> wait minClosedMs -> repeat.
  *   L2 = intake, L1 = reverse transfer, R1 = reverse flywheel, CIRCLE = auto-aim, CROSS/TRIANGLE = flower down/up,
  *   SHARE = reset heading.
+ *   TUNING during INIT: D-pad RIGHT/LEFT = wait between shots +/-50 ms, R1/L1 = steady time +/-50 ms.
+ *   TUNING during INIT and the match: D-pad UP/DOWN = flywheel speed +/-25.
  * Run an auton that saves the pose (PoseHandoff) before this, or x, y start at 0.
  */
 @TeleOp(name = "Meet2TeleopV4c", group = "Teleop")
 public class Meet2TeleopV4c extends OpMode {
 
-    private static final double TARGET_VELOCITY = 1500.0;   // flywheel ticks per second
+    private double targetVelocity = 1500.0;   // flywheel ticks per second. During the match: D-pad UP/DOWN +/-25
     private static final double TRANSFER_POWER = -0.8;
     private static final double REVERSE_POWER  = 1.0;
 
@@ -31,14 +33,15 @@ public class Meet2TeleopV4c extends OpMode {
     private static final double STOPPER_CLOSED_POS = 0.7;
     private static final double STOPPER_OPEN_POS   = 0.0;
 
-    // ready = speed between TARGET - READY_BELOW and TARGET + READY_ABOVE for STEADY_MS
+    // ready = speed between TARGET - READY_BELOW and TARGET + READY_ABOVE for steadyMs
     private static final double READY_BELOW = 30;
     private static final double READY_ABOVE = 50;
-    private static final double STEADY_MS = 150;
+    private double steadyMs = 150;   // During INIT: R1/L1 +/-50
     // stopper open + transfer feeding this long = one ball. 2+ balls per shot: lower it. Ball doesn't leave: raise it.
     private static final double FEED_MS = 100;
     // stopper stays closed at least this long between shots (flywheel recovers). Weak 2nd/3rd shot: raise it.
-    private static final double MIN_CLOSED_MS = 500;   // V4a/V4b: 1000
+    private double minClosedMs = 500;   // During INIT: D-pad RIGHT/LEFT +/-50
+    private boolean lastDpadUp, lastDpadDown, lastDpadLeft, lastDpadRight, lastR1, lastL1;
 
     private static final boolean SWAP_BACK_MOTORS = false;
     // the Pedro heading that points away from the drivers (180 = driver on the left side, red parking lot)
@@ -122,9 +125,36 @@ public class Meet2TeleopV4c extends OpMode {
         setFlower(FLOWER_UP_POS);
         stopperServo.setPosition(STOPPER_CLOSED_POS);
 
-        log = new CsvLog("teleop_v4c", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,ready,r2,shooting,shotStarted,shotMs,stopperUp,transferPower,battery");
+        log = new CsvLog("teleop_v4c", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,ready,r2,shooting,shotStarted,shotMs,stopperUp,transferPower,battery,target,minClosedMs,steadyMs");
         telemetry.addLine(handoffStatus);
         telemetry.addData("Log", log.status);
+        telemetry.addLine("Ready. Press START.");
+        telemetry.update();
+    }
+
+    // runs over and over between INIT and START
+    @Override
+    public void init_loop() {
+        if (gamepad1.dpad_right && !lastDpadRight) minClosedMs += 50;
+        if (gamepad1.dpad_left && !lastDpadLeft) minClosedMs = Math.max(0, minClosedMs - 50);
+        lastDpadRight = gamepad1.dpad_right;
+        lastDpadLeft = gamepad1.dpad_left;
+
+        if (gamepad1.right_bumper && !lastR1) steadyMs += 50;
+        if (gamepad1.left_bumper && !lastL1) steadyMs = Math.max(0, steadyMs - 50);
+        lastR1 = gamepad1.right_bumper;
+        lastL1 = gamepad1.left_bumper;
+
+        if (gamepad1.dpad_up && !lastDpadUp) targetVelocity += 25;
+        if (gamepad1.dpad_down && !lastDpadDown) targetVelocity -= 25;
+        lastDpadUp = gamepad1.dpad_up;
+        lastDpadDown = gamepad1.dpad_down;
+
+        telemetry.addLine(handoffStatus);
+        telemetry.addData("Log", log.status);
+        telemetry.addData("Flywheel target (D-pad U/D)", "%.0f", targetVelocity);
+        telemetry.addData("Wait between shots (D-pad L/R)", "%.0f ms", minClosedMs);
+        telemetry.addData("Steady time (R1/L1)", "%.0f ms", steadyMs);
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
     }
@@ -165,17 +195,22 @@ public class Meet2TeleopV4c extends OpMode {
 
         // ---- shooting ----
         if (gamepad1.right_bumper) setShooterPower(-1.0);   // R1: reverse to clear a jam
-        else setShooterVelocity(TARGET_VELOCITY);
+        else setShooterVelocity(targetVelocity);
+
+        if (gamepad1.dpad_up && !lastDpadUp) targetVelocity += 25;
+        if (gamepad1.dpad_down && !lastDpadDown) targetVelocity -= 25;
+        lastDpadUp = gamepad1.dpad_up;
+        lastDpadDown = gamepad1.dpad_down;
 
         boolean ready = !gamepad1.right_bumper && shooterReady();   // every loop, so the steady timer stays accurate
         boolean r2 = gamepad1.right_trigger > 0.1;
 
-        // one shot: 0 -> FEED_MS stopper open + feeding, then MIN_CLOSED_MS stopper closed.
+        // one shot: 0 -> FEED_MS stopper open + feeding, then minClosedMs stopper closed.
         // Letting go of R2 mid-shot still finishes that ball.
         double t = shotTimer.milliseconds();
         boolean feeding = shooting && t < FEED_MS;
         if (feeding) steadyTimer.reset();   // a ball is going through: not steady until it's gone
-        if (shooting && t >= FEED_MS + MIN_CLOSED_MS) shooting = false;
+        if (shooting && t >= FEED_MS + minClosedMs) shooting = false;
 
         boolean shotStarted = false;
         if (!shooting && r2 && ready) {
@@ -209,11 +244,14 @@ public class Meet2TeleopV4c extends OpMode {
         telemetry.addData("Shooter speed", (vL + vR) / 2.0);
         telemetry.addData("Shooter L / R", "%.0f / %.0f", vL, vR);
         telemetry.addData("Speed at last shot", "%.0f", lastShotSpeed);
+        telemetry.addData("Flywheel target (D-pad U/D)", "%.0f", targetVelocity);
+        telemetry.addData("Wait between shots", "%.0f ms", minClosedMs);
+        telemetry.addData("Steady time", "%.0f ms", steadyMs);
         telemetry.update();
 
         log.row(pose.x(), pose.y(), Math.toDegrees(pose.heading()), errorDeg, vL, vR, (vL + vR) / 2.0,
                 ready, r2, shooting, shotStarted, t, feeding, transferLeft.getPower(),
-                hardwareMap.voltageSensor.iterator().next().getVoltage());
+                hardwareMap.voltageSensor.iterator().next().getVoltage(), targetVelocity, minClosedMs, steadyMs);
     }
 
     private void setShooterVelocity(double ticksPerSecond) {
@@ -225,11 +263,11 @@ public class Meet2TeleopV4c extends OpMode {
         return (shooterLeft.getVelocity() + shooterRight.getVelocity()) / 2.0;
     }
 
-    // true once the speed has stayed inside the ready band for STEADY_MS
+    // true once the speed has stayed inside the ready band for steadyMs
     private boolean shooterReady() {
         double speed = shooterSpeed();
-        if (speed < TARGET_VELOCITY - READY_BELOW || speed > TARGET_VELOCITY + READY_ABOVE) steadyTimer.reset();
-        return steadyTimer.milliseconds() >= STEADY_MS;
+        if (speed < targetVelocity - READY_BELOW || speed > targetVelocity + READY_ABOVE) steadyTimer.reset();
+        return steadyTimer.milliseconds() >= steadyMs;
     }
 
     private double deadband(double v) {
