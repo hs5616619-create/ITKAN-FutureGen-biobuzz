@@ -66,6 +66,8 @@ public class HamzaST extends LinearOpMode {
     private static final double STOPPER_CLOSED_POS = 0.7;
     private static final double STOPPER_OPEN_POS = 0.0;
 
+    private static final double FLOWER_UP_POS = 1.0;
+
     private static final int SHOTS_TO_FIRE = 4;
 
     // ==========================================
@@ -79,6 +81,9 @@ public class HamzaST extends LinearOpMode {
     private DcMotor transferRight;
 
     private Servo stopperServo;
+
+    private Servo flowerServo1;
+    private Servo flowerServo2;
 
     private final ElapsedTime phaseTimer = new ElapsedTime();
     private final ElapsedTime steadyTimer = new ElapsedTime();
@@ -129,6 +134,16 @@ public class HamzaST extends LinearOpMode {
         stopperServo.setDirection(Servo.Direction.FORWARD);
 
         stopperServo.setPosition(STOPPER_CLOSED_POS);
+
+        // flower bar up, so it stays out of the way for the whole auton
+        flowerServo1 = hardwareMap.get(Servo.class, "f1");
+        flowerServo2 = hardwareMap.get(Servo.class, "f2");
+
+        flowerServo1.setDirection(Servo.Direction.FORWARD);
+        flowerServo2.setDirection(Servo.Direction.REVERSE);
+
+        flowerServo1.setPosition(FLOWER_UP_POS);
+        flowerServo2.setPosition(FLOWER_UP_POS);
 
         setTransfer(0);
     }
@@ -363,6 +378,9 @@ public class HamzaST extends LinearOpMode {
             follower.update();
 
             Scheduler.execute();
+
+            // save the pose every loop so teleop can pick it up (even if auton is stopped early)
+            PoseHandoff.save(follower.pose());
 
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
