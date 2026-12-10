@@ -54,11 +54,11 @@ public class HamzaST_Simple extends LinearOpMode {
     // ==========================================
 
     // flywheel speed to shoot at
-    private static final double TARGET_VELOCITY = 1500.0;
+    private static final double TARGET_VELOCITY = 1450.0;
 
     // the flywheel is "ready" when its speed has stayed between TARGET - 30 and TARGET + 50 for STEADY_MS in a row
     private static final double READY_BELOW = 30;
-    private static final double READY_ABOVE = 50;
+    private static final double READY_ABOVE = 30;
 
     private static final double STEADY_MS = 150;
 

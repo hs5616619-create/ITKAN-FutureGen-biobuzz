@@ -38,9 +38,11 @@ public class HamzaSTFull extends LinearOpMode {
     private static final double FLOWER_DOWN_POS = 0.6;   // TUNE with ServoTuner (HamzaTeli2 uses 0.6)
     private static final double FLOWER_MOVE_MS  = 750;   // time for the bar to get there
     private static final double BACKUP_INCHES   = 6;     // TUNE: how far to back out of a flower after intaking
-    // FLOWER 1 HEIGHT: change this to move where the robot stops at flower 1 up/down on the field (y).
-    // Bigger = higher (+y). Robot stopped too low, so it was raised by 2 in. It moves all 6 flower-1 points below together.
-    private static final double FLOWER1_Y_SHIFT = 2;
+    // FLOWER 1 TUNING (inches). Both are added to the flower-1 spots below.
+    // FLOWER1_Y_SHIFT: bigger = the robot lines up higher on the field (+y). Negative = lower. 0 = original spot.
+    private static final double FLOWER1_Y_SHIFT = 1;
+    // FLOWER1_LESS_DEEP: bigger = the robot stops sooner (less deep into the flower). Negative = deeper. 0 = original.
+    private static final double FLOWER1_LESS_DEEP = 1;
     // If the robot hasn't finished driving into / out of a flower by then (it's pushing against the flower),
     // stop trying and go to the next step. TUNE: too short = it gives up before reaching the flower.
     private static final double FLOWER_DRIVE_TIMEOUT_MS = 1500;
@@ -77,13 +79,13 @@ public class HamzaSTFull extends LinearOpMode {
     private final Pose shootStart = poseFactory.of(59.1426, 21.0726, 90);
     private final Pose shoot = poseFactory.of(59.1996, 23.3535, 90);
     private final Pose downStart = poseFactory.of(59.1996, 23.3535, 90);
-    private final Pose down = poseFactory.of(20.5804, 46.4442, 180);
+    private final Pose down = poseFactory.of(20.5804, 46.4442 + FLOWER1_Y_SHIFT, 180);
     private final Pose downControl1 = poseFactory.of(23.849, 13.5261, 0);
-    private final Pose intakeStart = poseFactory.of(20.5804, 46.4442, 180);
-    private final Pose intake = poseFactory.of(11.5393, 46.2952, 180);
-    private final Pose upStart = poseFactory.of(11.5393, 46.2952, 180);
-    private final Pose up = poseFactory.of(20.2293, 46.5502, 180);
-    private final Pose point6Start = poseFactory.of(20.2293, 46.5502, 180);
+    private final Pose intakeStart = poseFactory.of(20.5804, 46.4442 + FLOWER1_Y_SHIFT, 180);
+    private final Pose intake = poseFactory.of(11.5393 + FLOWER1_LESS_DEEP, 46.2952 + FLOWER1_Y_SHIFT, 180);
+    private final Pose upStart = poseFactory.of(11.5393 + FLOWER1_LESS_DEEP, 46.2952 + FLOWER1_Y_SHIFT, 180);
+    private final Pose up = poseFactory.of(20.2293, 46.5502 + FLOWER1_Y_SHIFT, 180);
+    private final Pose point6Start = poseFactory.of(20.2293, 46.5502 + FLOWER1_Y_SHIFT, 180);
     private final Pose point6 = poseFactory.of(35.1929, 111.2548, 270);
     private final Pose point6Control1 = poseFactory.of(26.0752, 42.7741, 0);
     private final Pose shoot_2Start = poseFactory.of(35.1929, 111.2548, 270);
@@ -157,11 +159,11 @@ public class HamzaSTFull extends LinearOpMode {
     // ---- SHOOTING: same as HamzaST_Simple ----
 
     // flywheel speed to shoot at
-    private static final double TARGET_VELOCITY = 1500.0;
+    private static final double TARGET_VELOCITY = 1450.0;
 
     // the flywheel is "ready" when its speed has stayed between TARGET - 30 and TARGET + 50 for STEADY_MS in a row
     private static final double READY_BELOW = 30;
-    private static final double READY_ABOVE = 50;
+    private static final double READY_ABOVE = 30;
 
     private static final double STEADY_MS = 150;
 
