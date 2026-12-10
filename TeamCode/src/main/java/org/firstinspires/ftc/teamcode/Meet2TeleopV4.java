@@ -13,7 +13,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /*
- * Meet2TeleopV4c = Meet2TeleopV4a with a shorter wait between shots (1000 -> 500 ms).
+ * Meet2TeleopV4: one ball per shot, timed.
  *   Hold R2: wait until the flywheel is steady at speed -> open stopper + feed FEED_MS -> close -> wait minClosedMs -> repeat.
  *   L2 = intake, L1 = reverse transfer, R1 = reverse flywheel, CIRCLE = auto-aim, CROSS/TRIANGLE = flower down/up,
  *   SHARE = reset heading.
@@ -21,7 +21,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   TUNING during INIT and the match: D-pad UP/DOWN = flywheel speed +/-25.
  * Run an auton that saves the pose (PoseHandoff) before this, or x, y start at 0.
  */
-@TeleOp(name = "Meet2TeleopV4c", group = "Teleop")
+@TeleOp(name = "Meet2TeleopV4", group = "Teleop")
 public class Meet2TeleopV4 extends OpMode {
 
     private double targetVelocity = 1500.0;   // flywheel ticks per second. During the match: D-pad UP/DOWN +/-25
@@ -125,7 +125,7 @@ public class Meet2TeleopV4 extends OpMode {
         setFlower(FLOWER_UP_POS);
         stopperServo.setPosition(STOPPER_CLOSED_POS);
 
-        log = new CsvLog("teleop_v4c", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,ready,r2,shooting,shotStarted,shotMs,stopperUp,transferPower,battery,target,minClosedMs,steadyMs");
+        log = new CsvLog("teleop_v4", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,ready,r2,shooting,shotStarted,shotMs,stopperUp,transferPower,battery,target,minClosedMs,steadyMs");
         telemetry.addLine(handoffStatus);
         telemetry.addData("Log", log.status);
         telemetry.addLine("Ready. Press START.");
