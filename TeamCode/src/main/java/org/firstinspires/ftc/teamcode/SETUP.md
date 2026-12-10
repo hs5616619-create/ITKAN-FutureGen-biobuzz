@@ -91,3 +91,6 @@ Work on your own git branch (`git switch -c your-name/what-you-are-doing`), comm
 | `TeamCode/.../pedro/Tuning.java`, `procedures/` | Pedro's tuning programs |
 | `PORTS.md` | Which device is plugged in where, and motor directions |
 | `visualizer/biobuzz-red-full.pp.json` | The route, to reopen in the visualizer |
+
+
+~/Library/Android/sdk/platform-tools/adb pull /sdcard/logs ~/Desktop/robot-logs
