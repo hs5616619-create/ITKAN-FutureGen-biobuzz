@@ -8,11 +8,15 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /*
- * Meet2TeleopV4d = V4a, but the flywheel speed is held with BANG-BANG instead of setVelocity:
+ * Meet2TeleopV5a = V5 + two changes:
+ *   - the stopper only opens at the target speed or faster (READY_BELOW = 0), so every ball leaves at full speed
+ *   - once the stopper closes, it stays closed at least MIN_CLOSED_MS, so it can't flicker open/closed every loop
+ * V5 = V4a, but the flywheel speed is held with BANG-BANG instead of setVelocity:
  *   each loop, a flywheel motor gets FULL power if it is slower than the target and NO power if it is faster.
  *   Shooting is the same as V4a: no shot timing at all. While R2 is held, the stopper is OPEN and the transfer feeds whenever the
  *   flywheel is at target speed (between target - READY_BELOW and target + READY_ABOVE), and CLOSED the moment it isn't.
@@ -21,8 +25,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   TUNING during INIT and the match: D-pad UP/DOWN = flywheel speed +/-25.
  * Run an auton that saves the pose (PoseHandoff) before this, or x, y start at 0.
  */
-@TeleOp(name = "Meet2TeleopV4d", group = "Teleop")
-public class Meet2TeleopV4d extends OpMode {
+@TeleOp(name = "Meet2TeleopV5a", group = "Teleop")
+public class Meet2TeleopV5a extends OpMode {
 
     private double targetVelocity = 1500.0;   // flywheel ticks per second. During the match: D-pad UP/DOWN +/-25
     private static final double TRANSFER_POWER = -0.8;
@@ -34,7 +38,7 @@ public class Meet2TeleopV4d extends OpMode {
     private static final double STOPPER_OPEN_POS   = 0.0;
 
     // at speed = between target - READY_BELOW and target + READY_ABOVE
-    private static final double READY_BELOW = 30;
+    private static final double READY_BELOW = 0;
     private static final double READY_ABOVE = 50;
     private boolean lastDpadUp, lastDpadDown;
 
@@ -61,6 +65,11 @@ public class Meet2TeleopV4d extends OpMode {
     private boolean flowerIsDown = false;
 
     private boolean wasAtSpeed = false;   // for the rumble
+
+    // once the stopper closes, it stays closed at least this long
+    private static final double MIN_CLOSED_MS = 150;
+    private final ElapsedTime closedTimer = new ElapsedTime();   // how long the stopper has been closed
+    private boolean wasFeeding = false;
 
     private CsvLog log;
 
@@ -117,7 +126,7 @@ public class Meet2TeleopV4d extends OpMode {
         setFlower(FLOWER_UP_POS);
         stopperServo.setPosition(STOPPER_CLOSED_POS);
 
-        log = new CsvLog("teleop_v4d", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,atSpeed,r2,stopperUp,transferPower,battery,target,powerL,powerR");
+        log = new CsvLog("teleop_v5a", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,atSpeed,r2,stopperUp,transferPower,battery,target,powerL,powerR");
         telemetry.addLine(handoffStatus);
         telemetry.addData("Log", log.status);
         telemetry.addLine("Ready. Press START.");
@@ -188,6 +197,11 @@ public class Meet2TeleopV4d extends OpMode {
 
         // R2 held + flywheel at speed = stopper open and feeding. Anything else = stopper closed.
         boolean feeding = r2 && atSpeed && !gamepad1.right_bumper;
+        // the stopper just closed less than MIN_CLOSED_MS ago: keep it closed
+        if (!wasFeeding && closedTimer.milliseconds() < MIN_CLOSED_MS) feeding = false;
+        // the stopper is closing right now: start the closed stopwatch
+        if (wasFeeding && !feeding) closedTimer.reset();
+        wasFeeding = feeding;
         stopperServo.setPosition(feeding ? STOPPER_OPEN_POS : STOPPER_CLOSED_POS);
 
         // L1 = reverse, feeding or L2 = forward, otherwise off

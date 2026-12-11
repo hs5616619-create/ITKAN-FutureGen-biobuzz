@@ -8,24 +8,42 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /*
- * Meet2TeleopV4c = Meet2TeleopV4 + the transfer runs at FULL power the whole time R2 is held, so the balls are already
- *   pressed against the stopper and moving when it opens (idea: the flywheel has less work to do, so it slows down less).
- *   Hold R2: wait until the flywheel is steady at speed -> open stopper + feed FEED_MS -> close -> wait minClosedMs -> repeat.
+ * Meet2TeleopV5b = V5, but the flywheel speed is picked from the robot's DISTANCE to our hive basket:
+ *   farther away = faster. Pick the alliance during INIT: CROSS = BLUE, CIRCLE = RED.
+ *   The basket is the top or bottom one of our alliance, whichever half of the field (y) the robot is in.
+ *   D-pad UP/DOWN (INIT and match) now adds/subtracts 25 to ALL distances (speedOffset).
+ *   No auton pose (x, y unknown) = distance is useless, so it uses FIXED_VELOCITY instead.
+ * V5 = V4a, but the flywheel speed is held with BANG-BANG instead of setVelocity:
+ *   each loop, a flywheel motor gets FULL power if it is slower than the target and NO power if it is faster.
+ *   Shooting is the same as V4a: no shot timing at all. While R2 is held, the stopper is OPEN and the transfer feeds whenever the
+ *   flywheel is at target speed (between target - READY_BELOW and target + READY_ABOVE), and CLOSED the moment it isn't.
  *   L2 = intake, L1 = reverse transfer, R1 = reverse flywheel, CIRCLE = auto-aim, CROSS/TRIANGLE = flower down/up,
  *   SHARE = reset heading.
- *   TUNING during INIT: D-pad RIGHT/LEFT = wait between shots +/-50 ms, R1/L1 = steady time +/-50 ms.
  *   TUNING during INIT and the match: D-pad UP/DOWN = flywheel speed +/-25.
  * Run an auton that saves the pose (PoseHandoff) before this, or x, y start at 0.
  */
-@TeleOp(name = "Meet2TeleopV4c", group = "Teleop")
-public class Meet2TeleopV4c extends OpMode {
+@TeleOp(name = "Meet2TeleopV5b", group = "Teleop")
+public class Meet2TeleopV5b extends OpMode {
 
-    private double targetVelocity = 1500.0;   // flywheel ticks per second. During the match: D-pad UP/DOWN +/-25
+    // ---- SPEED FROM DISTANCE ----
+    // A straight line through two tuned points: NEAR_DIST inches -> NEAR_VELOCITY, FAR_DIST inches -> FAR_VELOCITY.
+    // In between it's proportional; outside, it keeps going along the same line, but never below MIN or above MAX.
+    // TUNE: shoot from close and far, use the D-pad to find the speed that scores, then put those numbers here
+    //       (telemetry shows "distance to basket" and the speed it used).
+    // ponytail: 2-point line. If the middle distances miss, change to a small table of 3-4 points.
+    private static final double NEAR_DIST = 30, NEAR_VELOCITY = 1450;   // guess: auton shoots from ~30 in at 1450
+    private static final double FAR_DIST  = 60, FAR_VELOCITY  = 1550;   // guess
+    private static final double MIN_VELOCITY = 1350, MAX_VELOCITY = 1700;
+    private static final double FIXED_VELOCITY = 1500;   // used when there's no auton pose
+    private double speedOffset = 0;          // D-pad UP/DOWN +/-25, added on top
+    private double targetVelocity = FIXED_VELOCITY;   // worked out every loop
+    private double distanceToBasket = 0;
+    private boolean poseKnown = false;       // true when we got the pose from auton
+    private boolean blue = false;            // alliance, picked in INIT: CROSS = BLUE, CIRCLE = RED
     private static final double TRANSFER_POWER = -0.8;
     private static final double REVERSE_POWER  = 1.0;
 
@@ -34,26 +52,21 @@ public class Meet2TeleopV4c extends OpMode {
     private static final double STOPPER_CLOSED_POS = 0.7;
     private static final double STOPPER_OPEN_POS   = 0.0;
 
-    // ready = speed between TARGET - READY_BELOW and TARGET + READY_ABOVE for steadyMs
+    // at speed = between target - READY_BELOW and target + READY_ABOVE
     private static final double READY_BELOW = 30;
     private static final double READY_ABOVE = 50;
-    private double steadyMs = 150;   // During INIT: R1/L1 +/-50
-    // stopper open + transfer feeding this long = one ball. 2+ balls per shot: lower it. Ball doesn't leave: raise it.
-    private static final double FEED_MS = 100;
-    // stopper stays closed at least this long between shots (flywheel recovers). Weak 2nd/3rd shot: raise it.
-    private double minClosedMs = 500;   // During INIT: D-pad RIGHT/LEFT +/-50
-    private boolean lastDpadUp, lastDpadDown, lastDpadLeft, lastDpadRight, lastR1, lastL1;
+    private boolean lastDpadUp, lastDpadDown;
 
     private static final boolean SWAP_BACK_MOTORS = false;
     // the Pedro heading that points away from the drivers (180 = driver on the left side, red parking lot)
     private static final double DRIVER_FORWARD_DEG = 180;
 
-    private static final double FIELD_CENTER = 72;
-    // TUNE on a real field: the point inside each basket to aim at
-    private static final Pose BASKET_BOTTOM_LEFT  = new Pose(66, 66, 0);
-    private static final Pose BASKET_BOTTOM_RIGHT = new Pose(78, 66, 0);
-    private static final Pose BASKET_TOP_LEFT     = new Pose(66, 78, 0);
-    private static final Pose BASKET_TOP_RIGHT    = new Pose(78, 78, 0);
+    // our hive baskets (same numbers as Hamza.java). Below FIELD_SPLIT_Y = bottom basket, above = top basket.
+    private static final double FIELD_SPLIT_Y = 70;
+    private static final Pose BLUE_BOTTOM = new Pose(84, 55, 0);
+    private static final Pose BLUE_TOP    = new Pose(84, 81, 0);
+    private static final Pose RED_BOTTOM  = new Pose(58, 57, 0);
+    private static final Pose RED_TOP     = new Pose(58, 82, 0);
     // turn power per DEGREE of aim error
     private static final double AIM_KP = 0.02, AIM_MIN_TURN = 0.06, AIM_MAX_TURN = 0.8, AIMED_DEG = 1.0;
 
@@ -66,11 +79,7 @@ public class Meet2TeleopV4c extends OpMode {
     private String handoffStatus = "NO AUTON POSE (redeployed, power cycled, or teleop INIT'd twice?) -> x, y = 0";
     private boolean flowerIsDown = false;
 
-    private final ElapsedTime steadyTimer = new ElapsedTime();   // how long the flywheel has been at speed
-    private boolean wasReady = false;                            // for the rumble
-    private boolean shooting = false;                            // a shot is in progress
-    private final ElapsedTime shotTimer = new ElapsedTime();     // time since the shot started
-    private double lastShotSpeed = 0;                            // flywheel speed when the last shot started
+    private boolean wasAtSpeed = false;   // for the rumble
 
     private CsvLog log;
 
@@ -90,6 +99,7 @@ public class Meet2TeleopV4c extends OpMode {
 
         localizer = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
         if (!Double.isNaN(PoseHandoff.x)) {
+            poseKnown = true;
             handoffStatus = String.format("GOT AUTON POSE: %.1f, %.1f, %.0f deg",
                     PoseHandoff.x, PoseHandoff.y, Math.toDegrees(PoseHandoff.headingRad));
             localizer.setPose(new Pose(PoseHandoff.x, PoseHandoff.y, PoseHandoff.headingRad));
@@ -117,8 +127,9 @@ public class Meet2TeleopV4c extends OpMode {
         }
         shooterLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooterRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        shooterLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooterRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        // RUN_WITHOUT_ENCODER: the hub does NOT control the speed, our bang-bang code does. getVelocity() still works.
+        shooterLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        shooterRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         // BRAKE so the transfer stops dead when a feed ends (FLOAT coasts a 2nd ball past the closing stopper)
         transferLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         transferRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -126,7 +137,7 @@ public class Meet2TeleopV4c extends OpMode {
         setFlower(FLOWER_UP_POS);
         stopperServo.setPosition(STOPPER_CLOSED_POS);
 
-        log = new CsvLog("teleop_v4c", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,ready,r2,shooting,shotStarted,shotMs,stopperUp,transferPower,battery,target,minClosedMs,steadyMs");
+        log = new CsvLog("teleop_v5b", "x,y,headingDeg,aimErrDeg,speedL,speedR,speed,atSpeed,r2,stopperUp,transferPower,battery,target,powerL,powerR,distance,offset");
         telemetry.addLine(handoffStatus);
         telemetry.addData("Log", log.status);
         telemetry.addLine("Ready. Press START.");
@@ -136,26 +147,17 @@ public class Meet2TeleopV4c extends OpMode {
     // runs over and over between INIT and START
     @Override
     public void init_loop() {
-        if (gamepad1.dpad_right && !lastDpadRight) minClosedMs += 50;
-        if (gamepad1.dpad_left && !lastDpadLeft) minClosedMs = Math.max(0, minClosedMs - 50);
-        lastDpadRight = gamepad1.dpad_right;
-        lastDpadLeft = gamepad1.dpad_left;
-
-        if (gamepad1.right_bumper && !lastR1) steadyMs += 50;
-        if (gamepad1.left_bumper && !lastL1) steadyMs = Math.max(0, steadyMs - 50);
-        lastR1 = gamepad1.right_bumper;
-        lastL1 = gamepad1.left_bumper;
-
-        if (gamepad1.dpad_up && !lastDpadUp) targetVelocity += 25;
-        if (gamepad1.dpad_down && !lastDpadDown) targetVelocity -= 25;
+        if (gamepad1.cross) blue = true;
+        if (gamepad1.circle) blue = false;
+        if (gamepad1.dpad_up && !lastDpadUp) speedOffset += 25;
+        if (gamepad1.dpad_down && !lastDpadDown) speedOffset -= 25;
         lastDpadUp = gamepad1.dpad_up;
         lastDpadDown = gamepad1.dpad_down;
 
         telemetry.addLine(handoffStatus);
         telemetry.addData("Log", log.status);
-        telemetry.addData("Flywheel target (D-pad U/D)", "%.0f", targetVelocity);
-        telemetry.addData("Wait between shots (D-pad L/R)", "%.0f ms", minClosedMs);
-        telemetry.addData("Steady time (R1/L1)", "%.0f ms", steadyMs);
+        telemetry.addData("ALLIANCE (CROSS = BLUE, CIRCLE = RED)", blue ? "BLUE" : "RED");
+        telemetry.addData("Speed offset (D-pad U/D)", "%+.0f", speedOffset);
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
     }
@@ -176,10 +178,18 @@ public class Meet2TeleopV4c extends OpMode {
         x = fieldX * 1.1;   // strafe correction goes AFTER the rotation
         y = fieldY;
 
-        // ---- auto-aim at the basket in our quadrant (hold CIRCLE) ----
-        boolean left = pose.x() < FIELD_CENTER, bottom = pose.y() < FIELD_CENTER;
-        Pose target = left ? (bottom ? BASKET_BOTTOM_LEFT : BASKET_TOP_LEFT)
-                           : (bottom ? BASKET_BOTTOM_RIGHT : BASKET_TOP_RIGHT);
+        // ---- pick our basket: our alliance, top or bottom by which half of the field we're in ----
+        boolean bottom = pose.y() < FIELD_SPLIT_Y;
+        Pose target;
+        if (blue) target = bottom ? BLUE_BOTTOM : BLUE_TOP;
+        else target = bottom ? RED_BOTTOM : RED_TOP;
+
+        // ---- flywheel speed from the distance to that basket ----
+        distanceToBasket = Math.hypot(target.x() - pose.x(), target.y() - pose.y());
+        if (poseKnown) targetVelocity = speedForDistance(distanceToBasket) + speedOffset;
+        else targetVelocity = FIXED_VELOCITY + speedOffset;
+
+        // ---- auto-aim at that basket (hold CIRCLE) ----
         double angleToTarget = Math.atan2(target.y() - pose.y(), target.x() - pose.x());
         double errorDeg = Math.toDegrees(AngleUnit.normalizeRadians(angleToTarget - pose.heading()));
         boolean aimed = Math.abs(errorDeg) < AIMED_DEG;
@@ -195,42 +205,25 @@ public class Meet2TeleopV4c extends OpMode {
         backRight.setPower((y + x - rx) / denominator);
 
         // ---- shooting ----
+        if (gamepad1.right_bumper) setShooterPower(-1.0);   // R1: reverse to clear a jam
+        else bangBang(targetVelocity);
 
-        // either the driver is pressing right bumper to reverse the shooter and clear a jam, or the shooter is trying to maintain target velocity
-        if (gamepad1.right_bumper) setShooterPower(-1.0);
-        else setShooterVelocity(targetVelocity);
-
-        // tuning for target velocity
-        if (gamepad1.dpad_up && !lastDpadUp) targetVelocity += 25;
-        if (gamepad1.dpad_down && !lastDpadDown) targetVelocity -= 25;
+        if (gamepad1.dpad_up && !lastDpadUp) speedOffset += 25;
+        if (gamepad1.dpad_down && !lastDpadDown) speedOffset -= 25;
         lastDpadUp = gamepad1.dpad_up;
         lastDpadDown = gamepad1.dpad_down;
 
-        // ready = not holding right bumper (reverse) and shooterReady (shooter has stayed at target velocity for steadyMs)
-        boolean ready = !gamepad1.right_bumper && shooterReady();
+        double speed = shooterSpeed();
+        boolean atSpeed = speed >= targetVelocity - READY_BELOW && speed <= targetVelocity + READY_ABOVE;
         boolean r2 = gamepad1.right_trigger > 0.1;
 
-        // t = how long ago the current shot started.
-        // the first FEED_MS of a shot, the stopper is open and the transfer pushes a ball out
-        // then, the stopper is closed for minClosedMs
-        // After that the shot is over, and a new one can start.
-        double t = shotTimer.milliseconds();
-        boolean feeding = shooting && t < FEED_MS;
-        if (feeding) steadyTimer.reset();   // a ball is going through: not steady until it's gone
-        if (shooting && t >= FEED_MS + minClosedMs) shooting = false;
-
-        boolean shotStarted = false;
-        if (!shooting && r2 && ready) {
-            shooting = true;
-            shotTimer.reset();
-            lastShotSpeed = shooterSpeed(); // used for telemetry only
-            shotStarted = true; // used for the log only
-        }
+        // R2 held + flywheel at speed = stopper open and feeding. Anything else = stopper closed.
+        boolean feeding = r2 && atSpeed && !gamepad1.right_bumper;
         stopperServo.setPosition(feeding ? STOPPER_OPEN_POS : STOPPER_CLOSED_POS);
 
-        // L1 = reverse; R2 held, feeding, or L2 = forward; otherwise off
+        // L1 = reverse, feeding or L2 = forward, otherwise off
         if (gamepad1.left_bumper) setTransfer(REVERSE_POWER);
-        else if (r2 || feeding || gamepad1.left_trigger > 0.1) setTransfer(TRANSFER_POWER);
+        else if (feeding || gamepad1.left_trigger > 0.1) setTransfer(TRANSFER_POWER);
         else setTransfer(0);
 
         // ---- flower ----
@@ -238,43 +231,48 @@ public class Meet2TeleopV4c extends OpMode {
         else if (gamepad1.triangle) flowerIsDown = false;
         setFlower(flowerIsDown ? FLOWER_DOWN_POS : FLOWER_UP_POS);
 
-        if (ready && !wasReady) gamepad1.rumble(200);   // one buzz when the shooter becomes ready
-        wasReady = ready;
+        if (atSpeed && !wasAtSpeed) gamepad1.rumble(200);   // one buzz when the flywheel gets to speed
+        wasAtSpeed = atSpeed;
 
         // ---- telemetry + log ----
         double vL = shooterLeft.getVelocity(), vR = shooterRight.getVelocity();
         telemetry.addLine(handoffStatus);
         telemetry.addData("x, y", "%.1f, %.1f", pose.x(), pose.y());
         telemetry.addData("heading (deg)", "%.1f", Math.toDegrees(pose.heading()));
-        telemetry.addData("quadrant", (bottom ? "BOTTOM" : "TOP") + "-" + (left ? "LEFT" : "RIGHT"));
+        telemetry.addData("basket", (blue ? "BLUE " : "RED ") + (bottom ? "BOTTOM" : "TOP"));
+        telemetry.addData("distance to basket (in)", poseKnown ? String.format("%.0f", distanceToBasket) : "unknown (no auton pose)");
         telemetry.addData("aim error (deg)", "%.1f %s", errorDeg, aimed ? "AIMED" : "");
         telemetry.addData("Shooter speed", (vL + vR) / 2.0);
         telemetry.addData("Shooter L / R", "%.0f / %.0f", vL, vR);
-        telemetry.addData("Speed at last shot", "%.0f", lastShotSpeed);
-        telemetry.addData("Flywheel target (D-pad U/D)", "%.0f", targetVelocity);
-        telemetry.addData("Wait between shots", "%.0f ms", minClosedMs);
-        telemetry.addData("Steady time", "%.0f ms", steadyMs);
+        telemetry.addData("Flywheel target", "%.0f", targetVelocity);
+        telemetry.addData("Speed offset (D-pad U/D)", "%+.0f", speedOffset);
         telemetry.update();
 
         log.row(pose.x(), pose.y(), Math.toDegrees(pose.heading()), errorDeg, vL, vR, (vL + vR) / 2.0,
-                ready, r2, shooting, shotStarted, t, feeding, transferLeft.getPower(),
-                hardwareMap.voltageSensor.iterator().next().getVoltage(), targetVelocity, minClosedMs, steadyMs);
+                atSpeed, r2, feeding, transferLeft.getPower(),
+                hardwareMap.voltageSensor.iterator().next().getVoltage(), targetVelocity,
+                shooterLeft.getPower(), shooterRight.getPower(), distanceToBasket, speedOffset);
     }
 
-    private void setShooterVelocity(double ticksPerSecond) {
-        shooterLeft.setVelocity(ticksPerSecond);
-        shooterRight.setVelocity(ticksPerSecond);
+    // BANG-BANG: slower than the target = full power, at or above the target = no power (the wheel coasts).
+    // Each motor is checked on its own.
+    // ponytail: plain on/off. If the speed bounces too much, change the 0 to a small hold power (about 0.5).
+    private void bangBang(double ticksPerSecond) {
+        if (shooterLeft.getVelocity() < ticksPerSecond) shooterLeft.setPower(1.0);
+        else shooterLeft.setPower(0);
+
+        if (shooterRight.getVelocity() < ticksPerSecond) shooterRight.setPower(1.0);
+        else shooterRight.setPower(0);
     }
 
     private double shooterSpeed() {
         return (shooterLeft.getVelocity() + shooterRight.getVelocity()) / 2.0;
     }
 
-    // true once the speed has stayed inside the ready band for steadyMs
-    private boolean shooterReady() {
-        double speed = shooterSpeed();
-        if (speed < targetVelocity - READY_BELOW || speed > targetVelocity + READY_ABOVE) steadyTimer.reset();
-        return steadyTimer.milliseconds() >= steadyMs;
+    // the straight line through (NEAR_DIST, NEAR_VELOCITY) and (FAR_DIST, FAR_VELOCITY), kept between MIN and MAX
+    private double speedForDistance(double distance) {
+        double v = NEAR_VELOCITY + (distance - NEAR_DIST) * (FAR_VELOCITY - NEAR_VELOCITY) / (FAR_DIST - NEAR_DIST);
+        return Math.max(MIN_VELOCITY, Math.min(MAX_VELOCITY, v));
     }
 
     private double deadband(double v) {
