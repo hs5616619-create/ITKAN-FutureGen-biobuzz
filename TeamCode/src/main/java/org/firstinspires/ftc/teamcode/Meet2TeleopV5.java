@@ -200,7 +200,7 @@ public class Meet2TeleopV5 extends OpMode {
         else if (gamepad1.triangle) flowerIsDown = false;
         setFlower(flowerIsDown ? FLOWER_DOWN_POS : FLOWER_UP_POS);
 
-        if (atSpeed && !wasAtSpeed) gamepad1.rumble(200);   // one buzz when the flywheel gets to speed
+//        if (atSpeed && !wasAtSpeed) gamepad1.rumble(200);   // one buzz when the flywheel gets to speed
         wasAtSpeed = atSpeed;
 
         // ---- telemetry + log ----
