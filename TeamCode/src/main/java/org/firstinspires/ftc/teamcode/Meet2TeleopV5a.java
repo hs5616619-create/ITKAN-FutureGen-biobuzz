@@ -12,19 +12,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-/*
- * Meet2TeleopV5a = V5 + two changes:
- *   - the stopper only opens at the target speed or faster (READY_BELOW = 0), so every ball leaves at full speed
- *   - once the stopper closes, it stays closed at least MIN_CLOSED_MS, so it can't flicker open/closed every loop
- * V5 = V4a, but the flywheel speed is held with BANG-BANG instead of setVelocity:
- *   each loop, a flywheel motor gets FULL power if it is slower than the target and NO power if it is faster.
- *   Shooting is the same as V4a: no shot timing at all. While R2 is held, the stopper is OPEN and the transfer feeds whenever the
- *   flywheel is at target speed (between target - READY_BELOW and target + READY_ABOVE), and CLOSED the moment it isn't.
- *   L2 = intake, L1 = reverse transfer, R1 = reverse flywheel, CIRCLE = auto-aim, CROSS/TRIANGLE = flower down/up,
- *   SHARE = reset heading.
- *   TUNING during INIT and the match: D-pad UP/DOWN = flywheel speed +/-25.
- * Run an auton that saves the pose (PoseHandoff) before this, or x, y start at 0.
- */
+
 @TeleOp(name = "Meet2TeleopV5a", group = "Teleop")
 public class Meet2TeleopV5a extends OpMode {
 

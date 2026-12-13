@@ -29,7 +29,8 @@ public class FrontSingle extends LinearOpMode {
 
     private static final double TRANSFER_POWER = -1.0;   // pulls pollen in (same as HamzaTeli's L2)
     private static final double INTAKE_MS = 1500;        // TUNE: how long intakeFor() runs at a flower
-    private static final double SHOOT_MS  = 1500;        // TUNE: how long shootFor() feeds the shooter
+    private static final double SHOOT_MS  = 1200
+    ;        // TUNE: how long shootFor() feeds the shooter
 
     private static final double TARGET_SHOOTER_VELOCITY = 1600; // encoder ticks per second
     private static final double VELOCITY_TOLERANCE = 100;         // same as HamzaTeli2

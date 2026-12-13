@@ -45,6 +45,9 @@ public class trialAuton extends LinearOpMode {
     private static final double STOPPER_CLOSED_POS = 0.7;
     private static final double STOPPER_OPEN_POS   = 0.0;
 
+    private static final int SHOTS_TO_FIRE = 5;
+
+
     private DcMotor transferLeft, transferRight;
     private DcMotorEx shooterLeft, shooterRight;
     private Servo flowerServo1, flowerServo2;

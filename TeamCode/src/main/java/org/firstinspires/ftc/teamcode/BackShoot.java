@@ -30,7 +30,7 @@ public class BackShoot extends LinearOpMode {
     private static final double INTAKE_MS = 1500;        // TUNE: how long intakeFor() runs at a flower
     private static final double SHOOT_MS  = 1500;        // TUNE: how long shootFor() feeds the shooter
 
-    private static final double TARGET_SHOOTER_VELOCITY = 1600; // encoder ticks per second
+    private static final double TARGET_SHOOTER_VELOCITY = 1450; // encoder ticks per second
     private static final double VELOCITY_TOLERANCE = 100;         // same as HamzaTeli2
     private static final double STEADY_MS = 150;                  // same as HamzaTeli2
     private static final double SPINUP_TIMEOUT_MS = 2000;         // shoot anyway if never steady
@@ -156,7 +156,7 @@ public class BackShoot extends LinearOpMode {
     public void runOpMode() {
         Scheduler.reset();
         follower = Constants.create(hardwareMap);   // sets up the 4 drive motors and the Pinpoint
-        follower.setPose(shoot);
+        follower.setPose(path1);
         follower.update();
 
         transferLeft  = hardwareMap.get(DcMotor.class, "tl");
