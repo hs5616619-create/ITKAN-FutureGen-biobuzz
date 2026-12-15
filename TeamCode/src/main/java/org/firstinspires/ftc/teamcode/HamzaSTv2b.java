@@ -25,7 +25,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /*
- * HamzaSTShootingChanges = HamzaST (same route), with new shooting:
+ * HamzaSTv2b = HamzaST (same route), with new shooting:
  *   1. drives forward to the shooting spot (path1, then shoot)
  *   2. shoots 4 balls, one at a time (to change that: add or remove a shootOne() line in shootBalls())
  *   3. drives over to the flower area and parks (path3, then path4)
@@ -39,8 +39,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   - Each ball: stopper open + push for 100 ms, then stopper closed at least 500 ms (same as teleop V4).
  * The flower bar stays up the whole time. The robot's position is saved for teleop (PoseHandoff).
  */
-@Autonomous(name = "HamzaSTShootingChanges", group = "Autonomous")
-public class HamzaSTShootingChanges extends LinearOpMode {
+@Autonomous(name = "HamzaSTv2b", group = "Autonomous")
+public class HamzaSTv2b extends LinearOpMode {
 
     private Follower follower;
 
@@ -325,9 +325,9 @@ public class HamzaSTShootingChanges extends LinearOpMode {
 
         follower.update();
 
-        log = new CsvLog("auto_hamzast_sc", "x,y,speedL,speedR,speed,stopperPos,transferPower,battery,powerL,powerR");
+        log = new CsvLog("auto_hamzast_v2b", "x,y,speedL,speedR,speed,stopperPos,transferPower,battery,powerL,powerR");
 
-        telemetry.addLine("HamzaSTShootingChanges Ready");
+        telemetry.addLine("HamzaSTv2b Ready");
         telemetry.addData("Log", log.status);
         telemetry.update();
 
