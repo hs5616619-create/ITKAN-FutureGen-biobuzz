@@ -12,7 +12,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * AUTON SHOOT TEST 2: the robot does NOT drive. Put it at the shooting spot, load 4 balls, press a button.
  * Every test starts like auton: flywheel from a stop, shoot, flywheel off.
  *
- *   CROSS    = A: PULSES       wait for speed, open + push for FEED_MS, close. 4 times. (what HamzaSTShootingChanges does)
+ *   CROSS    = A: PULSES       wait for speed, open + push for FEED_MS, close. 4 times. (what HamzaSTv2b does)
  *   CIRCLE   = B: TIMED        no speed check at all: spin for SPIN_MS, open, push for DUMP_MS, close.
  *   SQUARE   = C: GATED STREAM stopper opens ONCE and stays open. The transfer only pushes while the flywheel
  *                              is at speed, and stops by itself each time a ball slows the flywheel down.
