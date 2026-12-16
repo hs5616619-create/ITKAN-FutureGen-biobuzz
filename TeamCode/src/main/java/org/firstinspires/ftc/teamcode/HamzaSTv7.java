@@ -48,7 +48,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   - for each ball: push it, stop the transfer, wait for the flywheel to be back at speed
  *   - close the stopper
  * To shoot more or fewer balls: add or remove a pushOne() line in shootBalls().
- * The flower bar stays up the whole time. The robot's position is saved for teleop (PoseHandoff).
+ * The flower bar goes down at the second hive and back up after the third volley.
+ * TUNE at INIT with the gamepad: the flower bar down position, and how deep the robot drives into the flower.
+ * The robot's position is saved for teleop (PoseHandoff).
  */
 @Autonomous(name = "HamzaSTv7", group = "Autonomous")
 public class HamzaSTv7 extends LinearOpMode {
@@ -56,6 +58,12 @@ public class HamzaSTv7 extends LinearOpMode {
     private Follower follower;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    // how deep the robot drives into the flower: the y of the wait spot. Bigger = deeper.
+    // TUNE at INIT with the gamepad: D-pad RIGHT = deeper, D-pad LEFT = less deep, 0.5 inch per press.
+    private double flowerDepthY = 128.0;
+    private static final double FLOWER_DEPTH_MIN_Y = 120.0;   // the D-pad can't go past these
+    private static final double FLOWER_DEPTH_MAX_Y = 132.0;
 
     // Spots on the field: (x, y, direction the robot faces in degrees). The paths at the bottom connect them.
     private final Pose start = poseFactory.of(58.1726, 10.0109, 90);
@@ -67,7 +75,7 @@ public class HamzaSTv7 extends LinearOpMode {
     private final Pose point6 = poseFactory.of(34.3781, 104.5998, 270);
     private final Pose shoot2 = poseFactory.of(58.2555, 125.9181, 270);
     private final Pose point8 = poseFactory.of(46.546, 115.5061, 270);
-    private final Pose waitSpot = poseFactory.of(46.5628, 129.2536, 90);
+    private Pose waitSpot;   // made after INIT, from flowerDepthY
     private final Pose point10 = poseFactory.of(46.5959, 115.5602, 90.1384);
     private final Pose shoot3 = poseFactory.of(58.1197, 126.0183, 270);
     private final Pose point12 = poseFactory.of(34.4382, 108.2522, 270);
@@ -143,7 +151,7 @@ public class HamzaSTv7 extends LinearOpMode {
 
     // where the flower bar goes when it is down. TUNE at INIT with the gamepad:
     // D-pad UP / DOWN changes it by 0.02, hold the BOTTOM button (cross / A) to see it.
-    private double flowerDownPos = 0.6;
+    private double flowerDownPos = 0.64;
 
     // ==========================================
     // HARDWARE
@@ -292,16 +300,9 @@ public class HamzaSTv7 extends LinearOpMode {
         );
     }
 
-    // ==========================================
-    // AUTONOMOUS SHOOTING COMMANDS
-    // ==========================================
-    // instant(...)    = do this one thing right now
-    // waitMs(...)     = wait this many milliseconds
-    // waitUntil(...)  = wait until this becomes true
-    // race(a, b)      = run a and b together, stop as soon as either one finishes
-    // sequential(...) = do the steps one after another, top to bottom
 
-    // Pushes ONE ball into the flywheel. The stopper is already open.
+
+    // Pushes one ball into the flywheel. The stopper is already open.
     private Command pushOne() {
 
         return sequential(
@@ -462,9 +463,11 @@ public class HamzaSTv7 extends LinearOpMode {
 
         log = new CsvLog("auto_hamzast_v7", "x,y,speedL,speedR,speed,stopperPos,transferPower,battery,powerL,powerR");
 
-        // INIT tuning: set the flower down position before pressing START.
+        // INIT tuning: set the flower down position and the flower depth before pressing START.
         boolean lastUp = false;
         boolean lastDown = false;
+        boolean lastLeft = false;
+        boolean lastRight = false;
 
         while (!isStarted() && !isStopRequested()) {
 
@@ -474,6 +477,11 @@ public class HamzaSTv7 extends LinearOpMode {
             lastUp = gamepad1.dpad_up;
             lastDown = gamepad1.dpad_down;
 
+            if (gamepad1.dpad_right && !lastRight) flowerDepthY = Math.min(FLOWER_DEPTH_MAX_Y, flowerDepthY + 0.5);
+            if (gamepad1.dpad_left && !lastLeft) flowerDepthY = Math.max(FLOWER_DEPTH_MIN_Y, flowerDepthY - 0.5);
+            lastRight = gamepad1.dpad_right;
+            lastLeft = gamepad1.dpad_left;
+
             // hold the bottom button to move the bar down and look at it. Let go and it goes back up.
             if (gamepad1.cross) setFlower(flowerDownPos);
             else setFlower(FLOWER_UP_POS);
@@ -482,11 +490,15 @@ public class HamzaSTv7 extends LinearOpMode {
             telemetry.addData("Log", log.status);
             telemetry.addData("Flower down pos (D-pad U/D)", "%.2f", flowerDownPos);
             telemetry.addLine("Hold BOTTOM button (cross / A) to see it");
+            telemetry.addData("Flower depth y (D-pad R = deeper, L = less)", "%.1f", flowerDepthY);
             telemetry.update();
         }
 
         // bar back up before the auton starts
         setFlower(FLOWER_UP_POS);
+
+        // the wait spot uses the depth that was just tuned
+        waitSpot = poseFactory.of(46.5628, flowerDepthY, 90);
 
         if (isStopRequested()) return;
 
