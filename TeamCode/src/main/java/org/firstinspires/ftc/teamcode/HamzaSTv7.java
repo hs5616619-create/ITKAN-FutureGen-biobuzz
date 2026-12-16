@@ -312,10 +312,12 @@ public class HamzaSTv7 extends LinearOpMode {
                 waitMs(FEED_MS),
                 instant(() -> setTransfer(0)),
 
-                // give the ball time to reach the flywheel...
+                // give the ball time to reach the flywheel
+                // the ball takes a moment to reach the flywheel, we want to make sure that the speed check does not pass and then right after the ball is shot and the flywheel slows
+                // so we wait for 150ms to make sure the ball has really hit the flywheel before checking the flywheel's speed for the next ball
                 waitMs(AFTER_PUSH_MS),
 
-                // ...then wait until the flywheel is back to speed (or READY_TIMEOUT_MS passes)
+                // wait until the flywheel is back to speed (or READY_TIMEOUT_MS passes)
                 instant(() -> steadyTimer.reset()),
                 race(
                         waitUntil(() -> shooterReady()),
@@ -333,8 +335,9 @@ public class HamzaSTv7 extends LinearOpMode {
                 instant(() -> stopperServo.setPosition(STOPPER_CLOSED_POS)),
                 instant(() -> setTransfer(0)),
 
-                // wait for the flywheel to be ready
+                // reset the steady timer
                 instant(() -> steadyTimer.reset()),
+                // wait for the shooter to be ready, give up after 3 seconds (timeout)
                 race(
                         waitUntil(() -> shooterReady()),
                         waitMs(READY_TIMEOUT_MS)
