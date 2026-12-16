@@ -141,6 +141,10 @@ public class HamzaSTv7 extends LinearOpMode {
 
     private static final double FLOWER_UP_POS = 1.0;
 
+    // where the flower bar goes when it is down. TUNE at INIT with the gamepad:
+    // D-pad UP / DOWN changes it by 0.02, hold the BOTTOM button (cross / A) to see it.
+    private double flowerDownPos = 0.6;
+
     // ==========================================
     // HARDWARE
     // ==========================================
@@ -270,6 +274,11 @@ public class HamzaSTv7 extends LinearOpMode {
         return Math.cos(off) >= Math.cos(Math.toRadians(TURN_CLOSE_DEGREES));
     }
 
+    private void setFlower(double position) {
+        flowerServo1.setPosition(position);
+        flowerServo2.setPosition(position);
+    }
+
     // Turns in place: the robot stays on this spot and turns to face the way the spot says.
     // Done when it is facing that way, or after TURN_TIMEOUT_MS.
     private Command turnTo(Pose spot) {
@@ -386,6 +395,7 @@ public class HamzaSTv7 extends LinearOpMode {
 
                 follow(follower, path6()),
                 follow(follower, shoot2()),
+                instant(() -> setFlower(flowerDownPos)),
                 waitMs(SETTLE_MS),
 
                 // the new balls are pressed against the stopper. Pull them back off it, then stop the transfer.
@@ -427,6 +437,7 @@ public class HamzaSTv7 extends LinearOpMode {
                 instant(() -> setShooterVelocity(0)),
 
                 follow(follower, path12()),
+                instant(() -> setFlower(FLOWER_UP_POS)),
                 follow(follower, path13())
 
         );
@@ -451,11 +462,31 @@ public class HamzaSTv7 extends LinearOpMode {
 
         log = new CsvLog("auto_hamzast_v7", "x,y,speedL,speedR,speed,stopperPos,transferPower,battery,powerL,powerR");
 
-        telemetry.addLine("HamzaSTv7 Ready");
-        telemetry.addData("Log", log.status);
-        telemetry.update();
+        // INIT tuning: set the flower down position before pressing START.
+        boolean lastUp = false;
+        boolean lastDown = false;
 
-        waitForStart();
+        while (!isStarted() && !isStopRequested()) {
+
+            // one step per press
+            if (gamepad1.dpad_up && !lastUp) flowerDownPos = Math.min(1.0, flowerDownPos + 0.02);
+            if (gamepad1.dpad_down && !lastDown) flowerDownPos = Math.max(0.0, flowerDownPos - 0.02);
+            lastUp = gamepad1.dpad_up;
+            lastDown = gamepad1.dpad_down;
+
+            // hold the bottom button to move the bar down and look at it. Let go and it goes back up.
+            if (gamepad1.cross) setFlower(flowerDownPos);
+            else setFlower(FLOWER_UP_POS);
+
+            telemetry.addLine("HamzaSTv7 Ready");
+            telemetry.addData("Log", log.status);
+            telemetry.addData("Flower down pos (D-pad U/D)", "%.2f", flowerDownPos);
+            telemetry.addLine("Hold BOTTOM button (cross / A) to see it");
+            telemetry.update();
+        }
+
+        // bar back up before the auton starts
+        setFlower(FLOWER_UP_POS);
 
         if (isStopRequested()) return;
 
